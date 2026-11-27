@@ -1,11 +1,5 @@
-<script lang="ts" module>
-	/** The repository users add to the app store, and its guides the steps link to. */
-	export const HA_REPOSITORY = 'https://github.com/home-mandate/ha-home-mandate';
-	const DOCS = `${HA_REPOSITORY}/blob/main/docs/`;
-	export const HA_GUIDES = [`${DOCS}install-ha-os.md#install`, `${DOCS}install-ha-os.md#options`, `${DOCS}usage.md#first-steps`, `${DOCS}agents.md`];
-</script>
-
 <script lang="ts">
+	import { HA_GUIDES, HA_REPOSITORY } from '#lib/site.ts';
 	import ExternalLink from '../ExternalLink.svelte';
 	import Icon from '../Icon.svelte';
 	import StepNumber from '../StepNumber.svelte';

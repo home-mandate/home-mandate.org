@@ -25,7 +25,8 @@
     "test": "pnpm prepare-site && vitest run --coverage",
     "e2e": "playwright test",
     "assets": "node scripts/assets.ts",
-    "og": "node scripts/og-images.ts"
+    "og": "node scripts/og-images.ts",
+    "check:guides": "node scripts/check-guide-anchors.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.13.0",
