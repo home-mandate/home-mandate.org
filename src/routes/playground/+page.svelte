@@ -20,6 +20,7 @@
 
 <div class="wrap playground">
 	<header class="intro">
+		<span class="kicker mono">{m.playground_eyebrow()}</span>
 		<h1>{m.playground_title()}</h1>
 		<p class="lead"><span class="long">{m.playground_intro()}</span><span class="short">{m.playground_intro_short()}</span></p>
 	</header>
@@ -38,6 +39,10 @@
 		display: flex;
 		flex-direction: column;
 		gap: 10px;
+	}
+	.kicker {
+		font-size: 13px;
+		color: var(--ms-text-muted);
 	}
 	.lead {
 		max-inline-size: 40em;

@@ -25,7 +25,7 @@ for (const lang of LANGUAGES) {
 			await page.goto(`${lang.prefix}/how-it-works/`);
 			await expect(page.locator('html')).toHaveAttribute('lang', lang.tag);
 			await expect(page.getByRole('heading', { level: 1 })).toHaveText(lang.title);
-			await expect(page.getByRole('heading', { level: 2 })).toHaveCount(7);
+			await expect(page.locator('main').getByRole('heading', { level: 2 })).toHaveCount(7);
 			await expect(page.locator('.read-on a.link-card')).toHaveCount(3);
 			await expect(page.locator('.tiles li')).toHaveCount(5);
 			await expect(page.locator('.plain li')).toHaveCount(7);

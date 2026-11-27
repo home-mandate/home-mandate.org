@@ -1,0 +1,111 @@
+import { expect, test } from '@playwright/test';
+
+// The frame of the four sections: navigation, developer band, old addresses and
+// everyday words on the pages for everyone.
+const LANGUAGES = [
+	{ tag: 'en', prefix: '', nav: ['The standard', 'Implementations', 'Playground', 'Technical'], menu: 'Menu' },
+	{ tag: 'de', prefix: '/de', nav: ['Der Standard', 'Umsetzungen', 'Spielwiese', 'Technik'], menu: 'Menü' }
+];
+const ACTIVE: [path: string, entry: number | undefined][] = [
+	['/', undefined],
+	['/standard/', 0],
+	['/spec/v0/', 0],
+	['/relay/v0/', 0],
+	['/why/', 0],
+	['/implementations/', 1],
+	['/implementations/home-assistant/', 1],
+	['/playground/', 2],
+	['/status/', 3],
+	['/implement/', 3],
+	['/implement/relay/', 3],
+	['/how-it-works/', 3],
+	['/faq/', undefined]
+];
+// Pages for everyone: no technical words there (links may still point to technical pages).
+const PLAIN_PAGES = ['/', '/standard/', '/implementations/', '/implementations/home-assistant/'];
+const TECHNICAL = /\b(OAuth|MCP|TLS|Tokens?|JSON|Hash(es)?|PEP|PDP)\b/;
+const OLD_URLS = [
+	'/why/',
+	'/everyday/',
+	'/how-it-works/',
+	'/implement/',
+	'/implement/relay/',
+	'/faq/',
+	'/glossary/',
+	'/about/',
+	'/security/',
+	'/contact/',
+	'/imprint/',
+	'/privacy/',
+	'/changelog/',
+	'/spec/v0/',
+	'/relay/v0/',
+	'/relay/errors/',
+	'/mandate/v0/',
+	'/audit/v0/',
+	'/audit/v1/',
+	'/audit-checkpoint/v0/',
+	'/relay-metadata/v0/',
+	'/relay-enrollment/v0/',
+	'/implementations/',
+	'/implementations/home-assistant/',
+	'/playground/'
+];
+
+for (const lang of LANGUAGES) {
+	test.describe(`${lang.tag} frame`, () => {
+		test('the menu has the four sections and marks the current one', async ({ page }, info) => {
+			test.skip(info.project.name === 'mobile', 'the desktop menu');
+			for (const [path, entry] of ACTIVE) {
+				await page.goto(`${lang.prefix}${path}`);
+				const links = page.locator('header nav.desktop a');
+				await expect(links).toHaveText(lang.nav);
+				const current = await links.evaluateAll((all) => all.findIndex((a) => a.getAttribute('aria-current') === 'page'));
+				expect(current, path).toBe(entry ?? -1);
+			}
+		});
+
+		test('the mobile menu opens without JavaScript and lists the four sections', async ({ page }, info) => {
+			test.skip(info.project.name !== 'mobile', 'the mobile menu');
+			await page.goto(`${lang.prefix}/status/`);
+			await page.locator('header details[data-popover="menu"] > summary').click();
+			const links = page.locator('.menu-panel nav a.entry:not(.github-row)');
+			await expect(links).toHaveText(lang.nav.map((label) => new RegExp(label)));
+			await expect(links.nth(3)).toHaveAttribute('aria-current', 'page');
+		});
+
+		test('every page shows the developer band with the repositories', async ({ page }) => {
+			for (const path of ['/', '/status/', '/spec/v0/']) {
+				await page.goto(`${lang.prefix}${path}`);
+				const band = page.locator('section[aria-labelledby="dev-band-title"]');
+				await expect(band.locator('a')).toHaveCount(4);
+				for (const repo of ['spec', 'relay-spec', 'ha-home-mandate']) {
+					await expect(band.locator(`a[href="https://github.com/home-mandate/${repo}"]`)).toHaveCount(1);
+				}
+				await expect(band.locator('a[href="https://github.com/home-mandate"]')).toHaveCount(1);
+			}
+		});
+
+		test('the pages for everyone use everyday words', async ({ page }) => {
+			for (const path of PLAIN_PAGES) {
+				await page.goto(`${lang.prefix}${path}`);
+				const text = await page.locator('main').innerText();
+				expect(text.match(TECHNICAL)?.[0], `${lang.prefix}${path}`).toBeUndefined();
+			}
+		});
+	});
+}
+
+test('no address is gone', async ({ request }) => {
+	for (const path of OLD_URLS) {
+		for (const prefix of ['', '/de']) {
+			const response = await request.get(`${prefix}${path}`);
+			expect(response.status(), `${prefix}${path}`).toBe(200);
+		}
+	}
+});
+
+test('the status band speaks of the standard, not of versions', async ({ page }) => {
+	await page.goto('/');
+	await expect(page.locator('p.band')).toHaveText('Open standard · First implementation for Home Assistant · Decided in your home');
+});

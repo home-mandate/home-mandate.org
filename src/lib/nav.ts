@@ -1,18 +1,30 @@
-// Main navigation: paths without language prefix (Paraglide adds it).
+// Main navigation: the four sections, paths without language prefix (Paraglide adds it).
 export const NAV = [
-	{ id: 'why', path: '/why/' },
-	{ id: 'how', path: '/how-it-works/' },
+	{ id: 'standard', path: '/standard/' },
+	{ id: 'implementations', path: '/implementations/' },
 	{ id: 'playground', path: '/playground/' },
-	{ id: 'implement', path: '/implement/' },
-	{ id: 'spec', path: '/spec/v0/' },
-	{ id: 'faq', path: '/faq/' }
+	{ id: 'status', path: '/status/' }
 ] as const;
 
 export type NavId = (typeof NAV)[number]['id'];
 
-/** The navigation entry a page belongs to; /implementations/ counts as Implement, /relay/ as Spec. */
+// Pages outside the four paths that belong to a section. The first matching prefix
+// wins, so /relay/errors/ (technical) comes before /relay/ (the specification).
+const SECTION_OF: [prefix: string, id: NavId][] = [
+	['/relay/errors/', 'status'],
+	['/implement/', 'status'],
+	['/how-it-works/', 'status'],
+	['/changelog/', 'status'],
+	['/why/', 'standard'],
+	['/everyday/', 'standard'],
+	['/spec/', 'standard'],
+	['/relay/', 'standard'],
+	['/glossary/', 'standard']
+];
+
+/** The section a page belongs to; undefined for the home page and pages of the footer. */
 export function activeNav(basePath: string): NavId | undefined {
-	if (basePath.startsWith('/implementations/')) return 'implement';
-	if (basePath.startsWith('/relay/')) return 'spec';
-	return NAV.find((item) => basePath.startsWith(item.path))?.id;
+	const own = NAV.find((item) => basePath.startsWith(item.path));
+	if (own) return own.id;
+	return SECTION_OF.find(([prefix]) => basePath.startsWith(prefix))?.[1];
 }

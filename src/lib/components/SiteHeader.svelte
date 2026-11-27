@@ -8,15 +8,13 @@
 	import { NAV, activeNav, type NavId } from '#lib/nav.ts';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
-	import { SPEC_REPOSITORY } from '#lib/site.ts';
+	import { ORG_URL } from '#lib/site.ts';
 
 	const labels: Record<NavId, () => string> = {
-		why: m.nav_why,
-		how: m.nav_how,
+		standard: m.nav_standard,
+		implementations: m.nav_implementations,
 		playground: m.nav_playground,
-		implement: m.nav_implement,
-		spec: m.nav_spec,
-		faq: m.nav_faq
+		status: m.nav_status
 	};
 	const locale = $derived(getLocale());
 	const active = $derived(activeNav(basePath(page.url.pathname)));
@@ -32,7 +30,7 @@
 	</nav>
 
 	<div class="tools desktop">
-		<a class="github" href={SPEC_REPOSITORY}><Icon name="github" size={18} /><span class="github-word">{m.nav_github()}</span><span class="visually-hidden"> {m.common_external()}</span></a>
+		<a class="github" href={ORG_URL}><Icon name="github" size={18} /><span class="github-word">{m.nav_github()}</span><span class="visually-hidden"> {m.common_external()}</span></a>
 		<LanguagePicker />
 		<ThemeSwitch group="theme-header" />
 	</div>
@@ -51,7 +49,7 @@
 							{labels[item.id]()}<Icon name="arrow" />
 						</a>
 					{/each}
-					<a class="entry github-row" href={SPEC_REPOSITORY}>
+					<a class="entry github-row" href={ORG_URL}>
 						<Icon name="github" />{m.nav_github()}<Icon name="external" size={16} /><span class="visually-hidden">{m.common_external()}</span>
 					</a>
 				</nav>

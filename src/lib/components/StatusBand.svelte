@@ -1,14 +1,10 @@
 <script lang="ts">
-	import { relay } from '#lib/generated/relay.ts';
-	import { spec } from '#lib/generated/spec.ts';
 	import { m } from '#lib/paraglide/messages.js';
-	import { statusVersion } from '#lib/spec/version.ts';
 
-	const version = statusVersion(spec.versions.map((v) => v.tag));
-	const relayVersion = statusVersion(relay.versions.map((v) => v.tag));
+	// One line above the header on every page; the versions are under Technical (/status/).
 </script>
 
-<p class="band"><span class="dot" aria-hidden="true"></span>{m.common_status({ version, relay: relayVersion })}</p>
+<p class="band"><span class="dot" aria-hidden="true"></span>{m.band_text()}</p>
 
 <style>
 	.band {

@@ -101,9 +101,11 @@ test('the feed of the relay changelog is Atom with entries that link to the chan
 	expect(xml).toContain('https://home-mandate.org/changelog/relay/#');
 });
 
-test('the status band names the core and the relay version', async ({ page }) => {
+test('the versions of core and relay are under Technical, not in the status band', async ({ page }) => {
 	await page.goto('/');
-	await expect(page.locator('.band')).toContainText(/^Specification v\d+\.\d+ · Relay v\d+\.\d+ · open · vendor-neutral$/);
+	await expect(page.locator('.band')).not.toContainText('Relay v');
+	await page.goto('/status/');
+	await expect(page.locator('article[aria-labelledby="spec-relay-spec"] .version')).toHaveText(/^v\d+\.\d+\.\d+$/);
 });
 
 for (const path of ['/de/implement/relay/', '/de/how-it-works/', '/de/relay/v0/', '/de/relay/errors/', '/de/changelog/relay/', '/de/changelog/']) {

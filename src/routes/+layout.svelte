@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import { page } from '$app/state';
+	import DevBand from '#lib/components/DevBand.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import SiteFooter from '#lib/components/SiteFooter.svelte';
 	import SiteHeader from '#lib/components/SiteHeader.svelte';
@@ -66,6 +67,7 @@
 	{@render children()}
 </main>
 
+<DevBand />
 <SiteFooter />
 
 <style>
