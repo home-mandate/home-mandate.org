@@ -4,13 +4,12 @@
 	import { m } from '#lib/paraglide/messages.js';
 
 	// Second navigation level of the Implement section: plain links.
-	let { current }: { current: 'implement' | 'relay' | 'implementations' } = $props();
+	let { current }: { current: 'implement' | 'relay' } = $props();
 
 	const locale = $derived(getLocale());
 	const tabs = $derived([
 		{ id: 'implement', path: '/implement/', label: m.implement_sub_implement() },
-		{ id: 'relay', path: '/implement/relay/', label: m.implement_sub_relay() },
-		{ id: 'implementations', path: '/implementations/', label: m.implement_sub_implementations() }
+		{ id: 'relay', path: '/implement/relay/', label: m.implement_sub_relay() }
 	]);
 </script>
 

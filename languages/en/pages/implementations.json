@@ -1,0 +1,16 @@
+{
+	"impls_meta_title": "Implementations of Home-Mandate",
+	"impls_meta_description": "Where you can use Home-Mandate today: the guardian for Home Assistant – and room for more platforms.",
+	"impls_eyebrow": "Section 2 · Implementations",
+	"impls_title": "Home-Mandate in your home",
+	"impls_lead": "An implementation brings the standard to a smart home platform. Today there is the guardian for Home Assistant.",
+	"impls_ha_title": "Home Assistant",
+	"impls_ha_body": "The guardian for Home Assistant: checks every request, asks you on your phone when needed and only lets through what is allowed.",
+	"impls_ha_link": "What it does and how to install it",
+	"impls_more_title": "More implementations",
+	"impls_more_body": "So far Home-Mandate exists for Home Assistant. The standard is open to every platform – openHAB, ioBroker or a product of your own.",
+	"impls_more_add": "Your platform is missing?",
+	"impls_more_add_sub": "How to add an implementation",
+	"impls_more_status": "All implementations with test reports",
+	"impls_more_status_sub": "Under Technical"
+}
