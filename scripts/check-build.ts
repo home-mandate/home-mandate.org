@@ -4,7 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { checkHtml, checkProvenance, checkSecurityTxt, checkSeo } from './lib/build-check.ts';
+import { checkHtml, checkProvenance, checkSecurityTxt, checkSeo, checkStatus } from './lib/build-check.ts';
 import { checkIndexNowKey, checkRobots } from './lib/sitemap.ts';
 import { sha256 } from './lib/spec.ts';
 
@@ -13,6 +13,8 @@ const BUILD = join(ROOT, 'build');
 const IDENTIFIER_PAGES = ['mandate/v0', 'audit/v0', 'audit/v1', 'audit-checkpoint/v0', 'relay-metadata/v0', 'relay-enrollment/v0'];
 // The contact form and the pages the contact service redirects to (303).
 const CONTACT_PAGES = ['contact', 'contact/sent', 'contact/failed', 'contact/limit', 'contact/invalid'];
+// The pages of the four sections the navigation leads to.
+const AREA_PAGES = ['status'];
 
 const problems: string[] = [];
 const need = (path: string): void => {
@@ -36,10 +38,17 @@ for (const [dir, schema] of Object.entries(spec.identifiers)) {
 }
 
 const languages = JSON.parse(readFileSync(join(ROOT, '.generated', 'languages.json'), 'utf8')) as { tag: string }[];
+const statusPages: Record<string, string> = {};
 for (const { tag } of languages) {
 	const prefix = tag === 'en' ? '' : `${tag}/`;
 	need(`${prefix}index.html`);
-	for (const page of [...IDENTIFIER_PAGES, ...CONTACT_PAGES]) need(`${prefix}${page}/index.html`);
+	for (const page of [...IDENTIFIER_PAGES, ...CONTACT_PAGES, ...AREA_PAGES]) need(`${prefix}${page}/index.html`);
+	const statusPage = join(BUILD, prefix, 'status', 'index.html');
+	if (existsSync(statusPage)) statusPages[`${prefix}status/index.html`] = readFileSync(statusPage, 'utf8');
+}
+need('status.json');
+if (existsSync(join(BUILD, 'status.json'))) {
+	problems.push(...checkStatus(readFileSync(join(BUILD, 'status.json')), readFileSync(join(ROOT, '.generated', 'status.json')), statusPages));
 }
 need('404.html');
 need('robots.txt');
@@ -74,4 +83,4 @@ if (problems.length > 0) {
 	console.error(`\n${problems.length} problem(s) in build/.`);
 	process.exit(1);
 }
-console.log('build/ checked: schemas, identifier and contact pages, languages, version.json, robots, sitemap, HTML and SEO.');
+console.log('build/ checked: schemas, identifier, contact and section pages, status.json, languages, version.json, robots, sitemap, HTML and SEO.');

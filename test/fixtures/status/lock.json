@@ -1,0 +1,122 @@
+{
+	"$schema": "./status.lock.schema.json",
+	"comment": "Pinned releases and conformance reports for /status/. Changed only through pull requests (status-update.yml opens them). Checked by scripts/import-status.ts.",
+	"repositories": [
+		{
+			"id": "spec",
+			"repository": "home-mandate/spec",
+			"role": "specification",
+			"name": "Home-Mandate Specification",
+			"plain": "rulebook",
+			"releases": [
+				{
+					"tag": "v0.2.0",
+					"commit": "3dbd43f79ecb91725a3fa13da0926813adaa7857",
+					"date": "2026-11-19",
+					"reports": [
+						{
+							"file": "conformance-report.json",
+							"url": "https://github.com/home-mandate/spec/releases/download/v0.2.0/conformance-report.json",
+							"sha256": "76cd95ddd943de87edfedf520a8ee14ca5a43d8a07673ccecf3d3fe74e23ca52",
+							"binding": "process"
+						}
+					]
+				}
+			],
+			"frozenSince": "v0.1.0",
+			"requires": null
+		},
+		{
+			"id": "relay-spec",
+			"repository": "home-mandate/relay-spec",
+			"role": "specification",
+			"name": "Home-Mandate Relay Specification",
+			"plain": "access-service",
+			"releases": [
+				{
+					"tag": "v0.1.0",
+					"commit": "9383a3f81cc2de5b41f2a879d3b5b1797372ec3f",
+					"date": "2026-11-26",
+					"reports": [
+						{
+							"file": "conformance-report.json",
+							"url": "https://github.com/home-mandate/relay-spec/releases/download/v0.1.0/conformance-report.json",
+							"sha256": "4f7a7046bdb27d824aa682b62ddb9c902113110bcffe6a0c0dea52a4f4c5d5dd",
+							"binding": "operator"
+						}
+					]
+				}
+			],
+			"frozenSince": null,
+			"requires": "v0.2.0"
+		},
+		{
+			"id": "ha-home-mandate",
+			"repository": "home-mandate/ha-home-mandate",
+			"role": "implementation",
+			"kind": "guardian",
+			"platform": "Home Assistant",
+			"language": "Go",
+			"license": "AGPL-3.0-or-later",
+			"guide": "/implementations/home-assistant/",
+			"claims": [
+				"evaluator",
+				"selection",
+				"audit",
+				"audit-anchored",
+				"pdp"
+			],
+			"releases": [
+				{
+					"tag": "v0.1.3",
+					"commit": "2f3ea23bbf49fe115a9953c9eaba51207fb2a157",
+					"date": "2026-11-19",
+					"reports": [
+						{
+							"file": "conformance-report-process.json",
+							"url": "https://github.com/home-mandate/ha-home-mandate/releases/download/v0.1.3/conformance-report-process.json",
+							"sha256": "a8c8ee8621c6bffe515e185d54077658b48ddfc7a48ac0112b37d153c6592941",
+							"binding": "process"
+						},
+						{
+							"file": "conformance-report-http.json",
+							"url": "https://github.com/home-mandate/ha-home-mandate/releases/download/v0.1.3/conformance-report-http.json",
+							"sha256": "8467a2d670f72dac411b17078b40814722155ced24760f7b09790825eb88d61f",
+							"binding": "http"
+						}
+					]
+				}
+			]
+		},
+		{
+			"id": "spec-ts",
+			"repository": "home-mandate/spec-ts",
+			"role": "implementation",
+			"kind": "library",
+			"language": "TypeScript",
+			"license": "Apache-2.0",
+			"claims": [
+				"evaluator",
+				"selection",
+				"signatures",
+				"audit",
+				"audit-anchored"
+			],
+			"releases": [
+				{
+					"tag": "v0.2.0",
+					"commit": "d04630691f5815457bfe90a8817d7a9df4415cfc",
+					"date": "2026-11-19",
+					"reports": [
+						{
+							"file": "conformance-report.json",
+							"url": "https://github.com/home-mandate/spec-ts/releases/download/v0.2.0/conformance-report.json",
+							"sha256": "fd99f79335346e9a446d00b992a29fd48b26deb5fca67d4f901eedd085e07043",
+							"binding": "process"
+						}
+					]
+				}
+			]
+		}
+	]
+}

@@ -41,11 +41,6 @@ describe('implementation list', () => {
 			expect(impl.url).toMatch(/^https:\/\//);
 			expect(impl.spec).toMatch(/^v[0-9]+\.[0-9]+\.[0-9]+(-[a-z]+\.[0-9]+)?$/);
 			expect(impl.kinds.length).toBeGreaterThan(0);
-			for (const report of impl.conformance?.reports ?? []) {
-				expect(report.url).toMatch(/^https:\/\//);
-				expect(report.sha256).toMatch(/^[0-9a-f]{64}$/);
-			}
-			if (impl.conformance !== undefined) expect(impl.conformance.run).toMatch(/^https:\/\//);
 		}
 	});
 	it('points guides at pages of this site', () => {

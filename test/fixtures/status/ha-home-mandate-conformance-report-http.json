@@ -1,0 +1,19 @@
+{
+  "spec": "v0",
+  "manifest": "07f0f0ecbf9bc52a8e8a53e92b31952099edc4c9d1c56b1366b3ae9abb36ea33",
+  "binding": "http",
+  "implementation": {
+    "name": "Home-Mandate",
+    "version": "0.1.3"
+  },
+  "classes": {
+    "pdp": {
+      "cases": 266,
+      "passed": 266,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    }
+  },
+  "failures": []
+}
