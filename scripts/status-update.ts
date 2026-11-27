@@ -8,6 +8,10 @@
 //     release of a specification, spec.lock.json or relay.lock.json - into <out-dir>,
 //     with summary.md for the pull request. Writes changed=true|false to $GITHUB_OUTPUT.
 //
+//   node scripts/status-update.ts --attest
+//     Checks every report pinned in status.lock.json: same SHA-256 and an attestation of
+//     its own repository. Run by ci.yml, so an entry added by hand is checked as well.
+//
 //   node scripts/status-update.ts --check <dir>
 //     Checks what the first step wrote before it is committed: only those files, and
 //     status.lock.json passes the same checks as in the build.
@@ -125,7 +129,24 @@ function check(dir: string): void {
 	console.log(`${dir}: ${files.join(', ')} checked`);
 }
 
+/** Every report pinned in status.lock.json: the pinned bytes, attested by its own repository. */
+async function attest(): Promise<void> {
+	const entries = parseLock(JSON.parse(readFileSync(join(ROOT, 'status.lock.json'), 'utf8')));
+	const cache = mkdtempSync(join(tmpdir(), 'status-attest-'));
+	for (const entry of entries) {
+		for (const report of entry.release.reports) {
+			const data = await download(report.url);
+			if (sha256(data) !== report.sha256) throw new Error(`${report.url}: SHA-256 is ${sha256(data)}, status.lock.json pins ${report.sha256}`);
+			const file = join(cache, `${report.sha256}.json`);
+			writeFileSync(file, data);
+			verifyAttestation(file, entry.repository);
+			console.log(`attested: ${report.url}`);
+		}
+	}
+}
+
 const [mode, dir] = process.argv.slice(2);
-if (mode === '--check' && dir) check(dir);
+if (mode === '--attest') await attest();
+else if (mode === '--check' && dir) check(dir);
 else if (mode && !mode.startsWith('-')) await run(mode);
-else throw new Error('usage: node scripts/status-update.ts <out-dir> | --check <dir>');
+else throw new Error('usage: node scripts/status-update.ts <out-dir> | --check <dir> | --attest');
