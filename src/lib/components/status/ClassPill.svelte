@@ -21,7 +21,8 @@
 	import Icon from '../Icon.svelte';
 	import type { Cell } from '#lib/status/view.ts';
 
-	// One class of a report: passed with its counts, or not claimed (dashed).
+	// One class of a report: passed with its counts, or not claimed (dashed). A class that
+	// does not apply (na) is not listed: cardClasses leaves it out, so nothing renders here.
 	let { id, cell }: { id: string; cell: Cell } = $props();
 	const label = $derived(CLASS_LABEL[id]?.() ?? id);
 </script>

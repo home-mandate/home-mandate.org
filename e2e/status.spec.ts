@@ -7,12 +7,17 @@ const LOCK = JSON.parse(readFileSync(new URL('../status.lock.json', import.meta.
 	repositories: { id: string; role: string; releases: { tag: string; reports: { url: string }[] }[] }[];
 };
 const GENERATED = readFileSync(new URL('../.generated/status.json', import.meta.url), 'utf8');
+// Expectations come from the data, so a pull request that pins new releases stays green.
+const DATA = JSON.parse(GENERATED) as {
+	specLatest: string;
+	implementations: { id: string; kind: string; behindLatest: boolean; classes: Record<string, { state: string }> }[];
+};
 const REPORT_URLS = LOCK.repositories.flatMap((r) => r.releases.flatMap((rel) => rel.reports.map((rep) => rep.url)));
 const IMPLEMENTATIONS = LOCK.repositories.filter((r) => r.role === 'implementation');
 
 const LANGUAGES = [
-	{ tag: 'en', prefix: '', title: 'Technical status', latest: 'latest is v0.2.0', notClaimed: 'not claimed', caption: 'Passed test cases per implementation and conformance class' },
-	{ tag: 'de', prefix: '/de', title: 'Technischer Stand', latest: 'aktuell ist v0.2.0', notClaimed: 'nicht beansprucht', caption: 'Bestandene Testfälle je Umsetzung und Konformitätsklasse' }
+	{ tag: 'en', prefix: '', title: 'Technical status', latest: `latest is ${DATA.specLatest}`, notClaimed: 'not claimed', caption: 'Passed test cases per implementation and conformance class' },
+	{ tag: 'de', prefix: '/de', title: 'Technischer Stand', latest: `aktuell ist ${DATA.specLatest}`, notClaimed: 'nicht beansprucht', caption: 'Bestandene Testfälle je Umsetzung und Konformitätsklasse' }
 ];
 
 for (const lang of LANGUAGES) {
@@ -30,10 +35,14 @@ for (const lang of LANGUAGES) {
 
 		test('says when an implementation was tested against an older version', async ({ page }) => {
 			await page.goto(`${lang.prefix}/status/`);
-			const ha = page.locator('article[aria-labelledby="impl-ha-home-mandate"]');
-			await expect(ha).toContainText(lang.latest);
-			await expect(ha).toContainText(lang.notClaimed);
-			await expect(page.locator('article[aria-labelledby="impl-spec-ts"]')).not.toContainText(lang.latest);
+			for (const impl of DATA.implementations) {
+				const card = page.locator(`article[aria-labelledby="impl-${impl.id}"]`);
+				if (impl.behindLatest) await expect(card).toContainText(lang.latest);
+				else await expect(card).not.toContainText(lang.latest);
+				const notClaimed = Object.entries(impl.classes).some(([id, c]) => c.state === 'not-claimed' && (id !== 'pdp' || impl.kind === 'guardian'));
+				if (notClaimed) await expect(card).toContainText(lang.notClaimed);
+				else await expect(card).not.toContainText(lang.notClaimed);
+			}
 		});
 
 		test('links every report of the lock file and nothing else as a report', async ({ page }) => {

@@ -38,8 +38,8 @@ export interface RelayReport {
 const HEX64 = /^[0-9a-f]{64}$/;
 const VERSION = /^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
 const DATE = /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/;
-/** Text from a report is shown as text; control characters and long strings are refused. */
-const SAFE_TEXT = /^[^\p{Cc}]{1,80}$/u;
+/** Text from a report is shown as text; control and format characters (e.g. bidi overrides) and long strings are refused. */
+const SAFE_TEXT = /^[^\p{Cc}\p{Cf}]{1,80}$/u;
 
 function isCount(value: unknown): value is number {
 	return Number.isInteger(value) && (value as number) >= 0;
@@ -69,7 +69,7 @@ function parseClasses<C extends string>(value: unknown, known: readonly C[]): Pa
 }
 
 function text(value: unknown, field: string): string {
-	if (typeof value !== 'string' || !SAFE_TEXT.test(value)) throw new Error(`"${field}" is not a short text without control characters`);
+	if (typeof value !== 'string' || !SAFE_TEXT.test(value)) throw new Error(`"${field}" is not a short text without control or format characters`);
 	return value;
 }
 

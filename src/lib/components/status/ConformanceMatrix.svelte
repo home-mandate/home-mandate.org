@@ -40,7 +40,7 @@
 							{:else if cell.state === 'not-claimed'}
 								<span class="open">{m.status_not_claimed()}</span>
 							{:else}
-								<span class="na">–</span>
+								<span class="na"><span aria-hidden="true">–</span><span class="visually-hidden">{m.status_matrix_na()}</span></span>
 							{/if}
 						</td>
 					{/each}

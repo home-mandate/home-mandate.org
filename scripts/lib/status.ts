@@ -56,9 +56,11 @@ export interface LockImplementation extends LockBase {
 export type LockEntry = LockSpecification | LockImplementation;
 
 const ID = /^[a-z0-9-]{1,40}$/;
-// A GitHub owner and repository name; the release URLs are built from it.
-const REPOSITORY = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/[A-Za-z0-9._-]{1,100}$/;
-const TAG = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+// A GitHub owner and repository name; the release URLs are built from it. Not ".", ".."
+// or a name ending in .git, which would change the path of an API or download URL.
+const REPOSITORY = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})\/(?!\.\.?$)(?![A-Za-z0-9._-]*\.git$)[A-Za-z0-9._-]{1,100}$/;
+// At most six digits per number, so versions compare exactly as numbers.
+const TAG = /^v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$/;
 const COMMIT = /^[0-9a-f]{40}$/;
 const HEX64 = /^[0-9a-f]{64}$/;
 const DATE = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
@@ -98,7 +100,7 @@ function matching(value: unknown, pattern: RegExp, where: string): string {
 }
 
 function short(value: unknown, where: string, max: number): string {
-	if (typeof value !== 'string' || value.length === 0 || value.length > max || /\p{Cc}/u.test(value)) {
+	if (typeof value !== 'string' || value.length === 0 || value.length > max || /[\p{Cc}\p{Cf}]/u.test(value)) {
 		throw new Error(`${where}: not a text of 1 to ${max} characters`);
 	}
 	return value;
@@ -148,6 +150,7 @@ function parseRelease(value: unknown, where: string, repository: string): LockRe
 function parseSpecification(e: Obj, where: string, base: LockBase): LockSpecification {
 	object(e, where, SPEC_FIELDS);
 	const plain = oneOf(e.plain, PLAINS, `${where}.plain`);
+	if (base.release.reports.length !== 1) throw new Error(`${where}: a specification has exactly one report`);
 	for (const report of base.release.reports) {
 		if (report.binding !== SPEC_BINDING[plain]) throw new Error(`${where}: report ${report.file} must have binding ${SPEC_BINDING[plain]}`);
 	}
@@ -264,10 +267,9 @@ function countsOf<C extends string>(classes: Partial<Record<C, ClassResult>>, or
 
 const releaseUrl = (e: LockBase): string => `https://github.com/${e.repository}/releases/tag/${e.release.tag}`;
 
+/** parseLock made sure a specification has exactly one report. */
 function onlyReport(e: LockSpecification): LockReport {
-	const [report] = e.release.reports;
-	if (report === undefined || e.release.reports.length !== 1) throw new Error(`${e.id}: a specification has exactly one report`);
-	return report;
+	return e.release.reports[0] as LockReport;
 }
 
 function rulebookReport(e: LockSpecification, report: LockReport, inputs: StatusInputs): SpecificationStatus['report'] {
@@ -365,7 +367,7 @@ export function buildStatus(entries: readonly LockEntry[], inputs: StatusInputs)
 		.sort((a, b) => PLAIN_ORDER[a.plain] - PLAIN_ORDER[b.plain]);
 	const implementations = entries
 		.flatMap((e) => (e.role === 'implementation' ? [implementation(e, inputs)] : []))
-		.sort((a, b) => (a.id < b.id ? -1 : 1));
+		.sort((a, b) => a.id.localeCompare(b.id, 'en'));
 	const asOf = entries.map((e) => e.release.date).sort().at(-1) as string;
 	return { asOf, specLatest: inputs.specLatest, specifications, implementations };
 }

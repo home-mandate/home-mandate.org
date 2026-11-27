@@ -39,6 +39,7 @@
   "status_matrix_impl": "Umsetzung",
   "status_matrix_tested": "Getestet gegen",
   "status_matrix_passed": "bestanden",
+  "status_matrix_na": "gilt hier nicht",
   "status_class_evaluator": "Entscheiden",
   "status_class_selection": "Mandat wählen",
   "status_class_signatures": "Signaturen",

@@ -39,6 +39,7 @@
   "status_matrix_impl": "Implementation",
   "status_matrix_tested": "Tested against",
   "status_matrix_passed": "passed",
+  "status_matrix_na": "does not apply",
   "status_class_evaluator": "Decide",
   "status_class_selection": "Select mandate",
   "status_class_signatures": "Signatures",

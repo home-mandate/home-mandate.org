@@ -127,6 +127,12 @@ describe('the lock file must match the schema', () => {
 		['an id twice', (l) => Object.assign(entry(l, 'spec-ts'), { id: 'spec' }), /an id is listed twice/],
 		['no access service', (l) => l.repositories.splice(l.repositories.indexOf(entry(l, 'relay-spec')), 1), /exactly one specification "access-service"/],
 		['a repository that is no owner/name', (l) => Object.assign(entry(l, 'spec-ts'), { repository: 'spec-ts' }), /repository.*does not match/],
+		['the repository "."', (l) => Object.assign(entry(l, 'spec-ts'), { repository: 'home-mandate/.' }), /repository.*does not match/],
+		['the repository ".."', (l) => Object.assign(entry(l, 'spec-ts'), { repository: 'home-mandate/..' }), /repository.*does not match/],
+		['a repository ending in .git', (l) => Object.assign(entry(l, 'spec-ts'), { repository: 'home-mandate/spec-ts.git' }), /repository.*does not match/],
+		['a version number of seven digits', (l) => Object.assign(release(l, 'spec-ts'), { tag: 'v1234567.0.0' }), /tag.*does not match/],
+		['a bidi override in a text', (l) => Object.assign(entry(l, 'spec-ts'), { language: 'Type\u202eScript' }), /language: not a text/],
+		['a specification with two reports', (l) => Object.assign(release(l, 'spec'), { reports: [report(l, 'spec'), { ...report(l, 'spec'), file: 'conformance-report-x.json', url: 'https://github.com/home-mandate/spec/releases/download/v0.2.0/conformance-report-x.json' }] }), /exactly one report/],
 		['a guide that is no site path', (l) => Object.assign(entry(l, 'ha-home-mandate'), { guide: 'https://evil.example/' }), /guide.*does not match/],
 		['a specification without frozenSince', (l) => delete entry(l, 'spec').frozenSince, /frozenSince and requires/],
 		['a wrong binding for a specification', (l) => Object.assign(report(l, 'relay-spec'), { binding: 'process' }), /binding operator/],
@@ -301,6 +307,19 @@ describe('downloadReport', () => {
 				init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
 			})) as typeof fetch;
 		await expect(downloadReport(url, pinned, { cacheDir, fetch: hang, timeoutMs: 20 })).rejects.toThrow(/timed out/);
+	});
+	it('stops reading a response without content-length at the limit', async () => {
+		const cacheDir = temp();
+		let sent = 0;
+		const stream = new ReadableStream<Uint8Array>({
+			pull(controller) {
+				sent += 1;
+				controller.enqueue(new Uint8Array(8));
+			}
+		});
+		const endless = (async () => new Response(stream)) as typeof fetch;
+		await expect(downloadReport(url, pinned, { cacheDir, fetch: endless, maxBytes: 20 })).rejects.toThrow(/larger than 20/);
+		expect(sent).toBeLessThan(10);
 	});
 	it('refuses more bytes than the limit, by header and by content', async () => {
 		const cacheDir = temp();

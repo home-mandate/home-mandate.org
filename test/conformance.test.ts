@@ -48,7 +48,8 @@ describe('parseCoreReport', () => {
 		['a class that is no object', bytes(core({ classes: { pdp: 1 } })), /pdp is not an object/],
 		['a negative count', bytes(core({ classes: { pdp: { ...ok(1), passed: -1 } } })), /pdp lacks/],
 		['conforms as text', bytes(core({ classes: { pdp: { ...ok(1), conforms: 'yes' } } })), /pdp lacks/],
-		['a control character in the name', bytes(core({ implementation: { name: 'a\u0007b', version: '1.0.0' } })), /control characters/],
+		['a control character in the name', bytes(core({ implementation: { name: 'a\u0007b', version: '1.0.0' } })), /control or format characters/],
+		['a bidi override in the name', bytes(core({ implementation: { name: 'abc\u202edef', version: '1.0.0' } })), /format characters/],
 		['a name of 81 characters', bytes(core({ implementation: { name: 'x'.repeat(81), version: '1.0.0' } })), /short text/]
 	])('rejects %s', (_, data, message) => {
 		expect(() => parseCoreReport(data)).toThrow(message);
