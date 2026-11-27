@@ -6,11 +6,12 @@
 
 	// The one way to show a decision: symbol + word + colour, never colour alone.
 	// size "icon" shows only the symbol, with the word as its accessible name.
-	let { value, size = 'sm' }: { value: DecisionValue; size?: 'sm' | 'lg' | 'xl' | 'icon' } = $props();
+	// label replaces the word where everyday words fit better ("yes" for allow).
+	let { value, size = 'sm', label }: { value: DecisionValue; size?: 'sm' | 'lg' | 'xl' | 'icon'; label?: string } = $props();
 
 	const words = { allow: m.common_allow, ask: m.common_ask, deny: m.common_deny };
 	const icons = { sm: 16, lg: 20, xl: 26, icon: 14 };
-	const word = $derived(words[value]());
+	const word = $derived(label ?? words[value]());
 </script>
 
 {#if size === 'icon'}

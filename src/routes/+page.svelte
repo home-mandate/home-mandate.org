@@ -1,10 +1,8 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
-	import ImplementationList from '#lib/components/home/ImplementationList.svelte';
+	import AreaCards from '#lib/components/home/AreaCards.svelte';
 	import MandateCard from '#lib/components/home/MandateCard.svelte';
-	import OpenFacts from '#lib/components/home/OpenFacts.svelte';
 	import Scenario from '#lib/components/home/Scenario.svelte';
-	import StartCards from '#lib/components/home/StartCards.svelte';
 	import ThreeDecisions from '#lib/components/home/ThreeDecisions.svelte';
 	import PageMeta from '#lib/components/PageMeta.svelte';
 	import { pathIn, urlIn } from '#lib/locale.ts';
@@ -12,10 +10,12 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 
+	// The home page: the promise, three answers, one evening, four sections.
 	const locale = $derived(getLocale());
+	const facts = [m.home_fact_free, m.home_fact_local, m.home_fact_nocode];
 </script>
 
-<PageMeta title={m.home_meta_title()} description={m.site_description()} />
+<PageMeta title={m.home_meta_title()} description={m.home_meta_description()} />
 
 <svelte:head>
 	<!-- eslint-disable-next-line svelte/no-at-html-tags -- JSON-LD from our own texts, "<" escaped -->
@@ -28,20 +28,16 @@
 			<h1 id="home-title">{m.home_title()}</h1>
 			<p class="lead">{m.home_lead()}</p>
 			<div class="actions">
-				<a class="btn btn-primary" href={pathIn('/playground/', locale)}
-					>{m.home_cta_playground()}<Icon name="arrow" size={18} stroke={2} /></a
+				<a class="btn btn-primary" href="{pathIn('/implementations/home-assistant/', locale)}#install"
+					>{m.home_cta_install()}<Icon name="arrow" size={18} stroke={2} /></a
 				>
-				<a class="btn btn-secondary" href={pathIn('/how-it-works/', locale)}>{m.home_cta_how()}</a>
+				<a class="btn btn-secondary" href={pathIn('/playground/', locale)}>{m.home_cta_try()}</a>
 			</div>
-			<p class="platform">
-				<Icon name="home" size={18} />{m.home_ha_hint()}
-				<a href={pathIn('/implementations/home-assistant/', locale)}>{m.home_ha_link()}</a>
-			</p>
-			<p class="platform">
-				<Icon name="link" size={18} />{m.home_remote_hint()}
-				<a href={pathIn('/how-it-works/', locale) + '#remote'}>{m.home_remote_link()}</a>
-			</p>
-			<p class="meta">{m.home_meta()}</p>
+			<ul class="facts">
+				{#each facts as fact, i (i)}
+					<li><Icon name="check" size={18} stroke={2.4} />{fact()}</li>
+				{/each}
+			</ul>
 		</div>
 		<MandateCard />
 	</div>
@@ -49,9 +45,7 @@
 
 <ThreeDecisions />
 <Scenario />
-<StartCards />
-<OpenFacts />
-<ImplementationList />
+<AreaCards />
 
 <style>
 	.hero {
@@ -82,30 +76,23 @@
 		gap: 12px;
 		margin-block-start: 8px;
 	}
-	.platform + .platform {
-		margin-block-start: -20px;
-	}
-	.platform {
+	.facts {
 		display: flex;
 		flex-wrap: wrap;
-		align-items: center;
-		gap: 4px 8px;
-		margin-block-start: 4px;
-		font-size: 15.5px;
-	}
-	.platform :global(svg) {
+		gap: 8px 20px;
+		margin: 4px 0 0;
+		padding: 0;
+		list-style: none;
+		font-size: 15px;
 		color: var(--ms-text-muted);
 	}
-	.platform a {
-		display: inline-flex;
+	.facts li {
+		display: flex;
 		align-items: center;
-		min-block-size: 44px;
-		font-weight: 600;
+		gap: 8px;
 	}
-	.meta {
-		margin-block-start: 4px;
-		font-size: 14px;
-		color: var(--ms-text-muted);
+	.facts :global(svg) {
+		color: var(--ms-allow-fg);
 	}
 
 	@media (max-width: 1023.98px) {
@@ -131,9 +118,6 @@
 			flex-direction: column;
 			gap: 10px;
 			margin-block-start: 4px;
-		}
-		.meta {
-			display: none;
 		}
 	}
 </style>

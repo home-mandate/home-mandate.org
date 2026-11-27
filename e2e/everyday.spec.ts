@@ -30,9 +30,9 @@ test('everyday page has no horizontal scroll', async ({ page }) => {
 	}
 });
 
-test('home page and FAQ lead to the everyday page', async ({ page }) => {
-	await page.goto('/');
-	await expect(page.locator('a[href="/everyday/"]').first()).toBeVisible();
+test('/standard/ and the FAQ lead to the everyday page', async ({ page }) => {
+	await page.goto('/standard/');
+	await expect(page.locator('main a[href="/everyday/"]').first()).toBeVisible();
 	await page.goto('/de/faq/');
 	await expect(page.locator('#app a[href="/de/everyday/"]')).toHaveCount(1);
 });
