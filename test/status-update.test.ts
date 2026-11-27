@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseLock, type LockEntry } from '../scripts/lib/status.ts';
-import { appendVersion, bindingOf, isNewer, readRelease, updatedEntry, type ApiRelease } from '../scripts/lib/status-update.ts';
+import { appendVersion, bindingOf, isNewer, newestRelease, readRelease, reportSummary, updatedEntry, type ApiRelease } from '../scripts/lib/status-update.ts';
 
 const LOCK = JSON.parse(readFileSync(new URL('./fixtures/status/lock.json', import.meta.url), 'utf8')) as { repositories: Record<string, unknown>[] };
 const ENTRIES = parseLock(structuredClone(LOCK));
@@ -111,5 +111,36 @@ describe('appendVersion', () => {
 	it('refuses another repository and a tag that moved', () => {
 		expect(() => appendVersion(text, 'home-mandate/spec', 'v0.2.0', 'b'.repeat(40))).toThrow(/lock file is for/);
 		expect(() => appendVersion(text, 'home-mandate/relay-spec', 'v0.1.0', 'c'.repeat(40))).toThrow(/the tag points at/);
+	});
+});
+
+describe('newestRelease', () => {
+	const rel = (tag: string, over: Partial<ApiRelease> = {}): ApiRelease => apiRelease({ tag_name: tag, ...over });
+	it('takes the highest version, not the newest by date (a backport published later)', () => {
+		expect(newestRelease(HA, [rel('v0.1.4'), rel('v0.2.0'), rel('v0.1.10')]).tag_name).toBe('v0.2.0');
+	});
+	it('skips drafts, pre-releases and tags that are no version', () => {
+		const releases = [rel('v0.3.0', { draft: true }), rel('v0.3.0-rc.1', { prerelease: true }), rel('latest'), rel('v0.2.1')];
+		expect(newestRelease(HA, releases).tag_name).toBe('v0.2.1');
+	});
+	it('refuses a list without a stable release, and an answer that is no list', () => {
+		expect(() => newestRelease(HA, [rel('v1.0.0', { prerelease: true })])).toThrow(/no stable release/);
+		expect(() => newestRelease(HA, { message: 'Not Found' })).toThrow(/not a list/);
+	});
+});
+
+describe('reportSummary', () => {
+	const ok = (cases: number) => ({ cases, passed: cases, failed: 0, skipped: 0, conforms: true });
+	const data = (classes: Record<string, unknown>, name = 'Home-Mandate') =>
+		Buffer.from(JSON.stringify({ manifest: 'a'.repeat(64), binding: 'process', implementation: { name, version: '0.1.4' }, classes }));
+	it('lists digest, subject and every class, and marks a claimed class that fails', () => {
+		const lines = reportSummary(byId('ha-home-mandate'), 'conformance-report-process.json', 'b'.repeat(64), data({ evaluator: ok(3), audit: { ...ok(2), passed: 1, failed: 1, conforms: false }, signatures: { ...ok(2), conforms: false } }));
+		expect(lines[0]).toContain('`conformance-report-process.json` SHA-256 `' + 'b'.repeat(64) + '`');
+		expect(lines[0]).toContain('`Home-Mandate 0.1.4`');
+		expect(lines[1]).toBe('    evaluator 3/3 passed · audit 1/2 **claimed, not passed** · signatures 2/2 not passed');
+	});
+	it('keeps text from the report as code, without links or mentions', () => {
+		const lines = reportSummary(byId('spec-ts'), 'conformance-report.json', 'c'.repeat(64), data({ evaluator: ok(1) }, '`[x](https://evil.example) @someone'));
+		expect(lines[0]).toContain("`'[x](https://evil.example) @someone 0.1.4`");
 	});
 });

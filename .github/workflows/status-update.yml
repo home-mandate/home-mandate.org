@@ -4,12 +4,16 @@
 # any other, and only its merge reaches deploy.yml.
 #
 # Job "check" reads data of other repositories and has no write permission and no secret:
-# it runs only node and gh from the runner (no pnpm install), checks every release against
-# the rules of status.lock.json, downloads every report and checks its attestation
-# (gh attestation verify --repo <repository>). It hands the new lock files on as an artifact.
+# it runs only node and gh from the runner (no pnpm install), finds the newest stable release
+# of every repository by version number, checks it against the rules of status.lock.json,
+# downloads every report and checks its attestation (gh attestation verify: a workflow of that
+# repository at that tag, on a GitHub-hosted runner). It hands the new lock files, a summary
+# and the commit it started from on as an artifact. A repository that fails is reported and
+# skipped; the others still get their pull request, and the run stays red.
 #
 # Job "pull-request" runs only if something changed. It checks the artifact again (only the
-# lock files and a summary, status.lock.json valid) and writes one commit through the Git
+# lock files, a summary and the base commit; status.lock.json valid), stops if main moved since
+# the check (the next run starts from the new main) and writes one commit through the Git
 # data API with a token of the GitHub App "status update" (contents and pull requests of this
 # repository only, from the environment "status-update"). A token of an app, unlike
 # GITHUB_TOKEN, starts the workflows of the pull request. Branch: status/update; an open pull
@@ -43,6 +47,7 @@ jobs:
       contents: read
     outputs:
       changed: ${{ steps.update.outputs.changed }}
+      failed: ${{ steps.update.outputs.failed }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -55,7 +60,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/status-update.ts "$RUNNER_TEMP/status"
-      - if: steps.update.outputs.changed == 'true'
+      - if: ${{ !cancelled() && steps.update.outputs.changed == 'true' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: status-lock
@@ -66,7 +71,8 @@ jobs:
   pull-request:
     name: Open or update the pull request
     needs: check
-    if: needs.check.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+    # Also when the check job failed for one repository: the others still get updated.
+    if: ${{ !cancelled() && needs.check.outputs.changed == 'true' && github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: status-update
@@ -100,6 +106,10 @@ jobs:
         run: |
           set -euo pipefail
           base="$(gh api "repos/${REPO}/git/ref/heads/main" --jq .object.sha)"
+          if [ "$(cat "${DIR}/base")" != "${base}" ]; then
+            echo "main moved since the check (now ${base}); the next run starts from it." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
           base_tree="$(gh api "repos/${REPO}/git/commits/${base}" --jq .tree.sha)"
           entries="[]"
           for file in status.lock.json spec.lock.json relay.lock.json; do

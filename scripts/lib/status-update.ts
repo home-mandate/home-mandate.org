@@ -1,7 +1,7 @@
 // Pure part of scripts/status-update.ts (run by .github/workflows/status-update.yml):
 // turns the newest stable release of a repository, as the GitHub API reports it, into
 // the new entry of status.lock.json. Everything from the API is checked before use.
-import { reportUrl } from './conformance.ts';
+import { isPassed, parseCoreReport, parseRelayReport, reportUrl, type ClassResult } from './conformance.ts';
 import type { LockEntry, LockReport } from './status.ts';
 
 /** The fields of GET /repos/{owner}/{repo}/releases/latest the update uses. */
@@ -20,7 +20,7 @@ export interface NewRelease {
 	files: { file: string; url: string }[];
 }
 
-const TAG = /^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$/;
+const TAG = /^v(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})$/;
 const REPORT_FILE = /^conformance-report(-[a-z]+)?\.json$/;
 const PUBLISHED = /^([0-9]{4}-[0-9]{2}-[0-9]{2})T[0-9:.]+Z$/;
 const MAX_ASSETS = 100;
@@ -57,7 +57,22 @@ export function bindingOf(entry: LockEntry, file: string): string {
 	throw new Error(`${entry.id}: no binding known for ${file}`);
 }
 
-function compareTags(a: string, b: string): number {
+/**
+ * The newest stable release by version number, not the one GitHub calls "latest" (that is
+ * the newest by date: a backport such as v0.1.4 after v0.2.0 would win). Drafts,
+ * pre-releases and tags that are not vX.Y.Z are skipped.
+ */
+export function newestRelease(repository: string, releases: unknown): ApiRelease {
+	if (!Array.isArray(releases)) throw new Error(`${repository}: the list of releases is not a list`);
+	const stable = (releases as ApiRelease[]).filter(
+		(r) => typeof r === 'object' && r !== null && r.draft === false && r.prerelease === false && typeof r.tag_name === 'string' && TAG.test(r.tag_name)
+	);
+	const [newest] = stable.sort((a, b) => compareTags(b.tag_name as string, a.tag_name as string));
+	if (newest === undefined) throw new Error(`${repository}: no stable release vX.Y.Z`);
+	return newest;
+}
+
+export function compareTags(a: string, b: string): number {
 	const pa = a.slice(1).split('.').map(Number);
 	const pb = b.slice(1).split('.').map(Number);
 	for (let i = 0; i < 3; i++) {
@@ -101,4 +116,22 @@ export function appendVersion(lockText: string, repository: string, tag: string,
 	const versions = [...lock.versions, { tag, commit }];
 	const lines = versions.map((v) => `    { "tag": ${JSON.stringify(v.tag)}, "commit": ${JSON.stringify(v.commit)} }`);
 	return `{\n  "repository": ${JSON.stringify(lock.repository)},\n  "versions": [\n${lines.join(',\n')}\n  ]\n}\n`;
+}
+
+/**
+ * What a reviewer of the pull request checks for one new report: its digest, what it is
+ * about and every class with its counts; claimed classes that do not pass are marked.
+ */
+export function reportSummary(entry: LockEntry, file: string, digest: string, data: Buffer): string[] {
+	const relay = entry.role === 'specification' && entry.plain === 'access-service';
+	const report = relay ? parseRelayReport(data) : parseCoreReport(data);
+	const subject = 'operator' in report ? `operator ${report.operator}, ${report.date}` : `${report.implementation.name} ${report.implementation.version}`;
+	const claims: readonly string[] = entry.role === 'implementation' ? entry.claims : [];
+	const classes = Object.entries(report.classes as Record<string, ClassResult>).map(([name, c]) => {
+		const mark = isPassed(c) ? 'passed' : claims.includes(name) ? '**claimed, not passed**' : 'not passed';
+		return `${name} ${c.passed}/${c.cases} ${mark}`;
+	});
+	// Text from the report stays code in the pull request: no links, no mentions.
+	const code = `\`${subject.replace(/`/g, "'")}\``;
+	return [`  - \`${file}\` SHA-256 \`${digest}\`: ${code}, manifest \`${report.manifest.slice(0, 12)}…\``, `    ${classes.join(' · ')}`];
 }
