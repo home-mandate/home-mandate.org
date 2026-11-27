@@ -23,20 +23,23 @@ const CODE = [...sourceFiles('src'), ...sourceFiles('scripts')].map((file) => re
 const DYNAMIC = [...new Set([...CODE.matchAll(/`([a-z][a-z0-9]*(?:_[a-z0-9]+)*_)\$\{/g)].map((match) => match[1] as string))];
 const PLAYGROUND = 'playground_';
 
+/** A word in the code: not part of a longer key (m.status_report is not m.status_report_http). */
+const inCode = (pattern: string): boolean => new RegExp(pattern).test(CODE);
+
 /** Used in code as m.key, as a string, or (playground texts reach the browser without their prefix) by name. */
 function isUsed(key: string): boolean {
 	if (DYNAMIC.some((prefix) => key.startsWith(prefix))) return true;
-	if (CODE.includes(`m.${key}`) || CODE.includes(`'${key}'`) || CODE.includes(`"${key}"`)) return true;
+	if (inCode(`\\bm\\.${key}\\b`) || inCode(`['"]${key}['"]`)) return true;
 	if (!key.startsWith(PLAYGROUND)) return false;
 	const name = key.slice(PLAYGROUND.length);
-	return DYNAMIC.some((prefix) => name.startsWith(prefix)) || CODE.includes(`.${name}`) || CODE.includes(`'${name}'`) || CODE.includes(`${name}:`);
+	return DYNAMIC.some((prefix) => name.startsWith(prefix)) || inCode(`\\.${name}\\b`) || inCode(`['"]${name}['"]`) || inCode(`\\b${name}:`);
 }
 
 describe('text keys', () => {
 	const en = keysOf('en');
 
 	it('are all used by the code (no orphans)', () => {
-		expect(Object.keys(en).filter((key) => !isUsed(key))).toEqual([]);
+		expect(Object.keys(en).filter((key) => !key.startsWith('$') && !isUsed(key))).toEqual([]);
 	});
 
 	it.each(['home_', 'standard_', 'impls_', 'ha_', 'status_', 'nav_', 'footer_', 'dev_band_', 'band_'])('with prefix %s are complete in German', (prefix) => {
