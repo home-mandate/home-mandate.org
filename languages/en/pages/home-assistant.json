@@ -1,7 +1,7 @@
 {
 	"ha_meta_title": "Home-Mandate for Home Assistant: set limits for AI assistants",
 	"ha_meta_description": "The guardian for Home Assistant: every AI assistant gets a mandate, approvals come to your phone, an emergency stop halts them all. Installed in four steps.",
-	"ha_eyebrow": "Section 2 · Implementations",
+	"ha_eyebrow": "Section · Implementations",
 	"ha_title": "The guardian for Home Assistant",
 	"ha_lead": "Home-Mandate for Home Assistant is the first complete implementation of the standard. It stands between your AI assistants and your home and only lets through what you allow.",
 	"ha_cta_install": "How to install it",

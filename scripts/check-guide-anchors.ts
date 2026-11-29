@@ -1,9 +1,12 @@
-// Checks that the guides /implementations/home-assistant/ links (HA_GUIDES) exist on the
-// main branch of ha-home-mandate and have the headings the anchors point to. Uses the
+// Checks that the GitHub files the site links with an anchor exist and have the headings the
+// anchors point to: the guides of /implementations/home-assistant/ (HA_GUIDES, main branch of
+// ha-home-mandate) and the specification texts and test guides (at the imported releases). Uses the
 // network, so it is not part of the build or of CI: run it by hand when the page or the
 // guides change. Run with: pnpm check:guides
 import { headingAnchors } from './lib/anchors.ts';
-import { HA_GUIDES } from '../src/lib/site.ts';
+import { HA_GUIDES, RELAY_TESTING_URL, RELAY_TEXT_URL, SPEC_TESTING_URL, SPEC_TEXT_URL } from '../src/lib/site.ts';
+
+const LINKS = [...HA_GUIDES, SPEC_TEXT_URL, RELAY_TEXT_URL, SPEC_TESTING_URL, RELAY_TESTING_URL];
 
 const TIMEOUT_MS = 30_000;
 const GUIDE = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/blob\/([^/]+)\/([^#]+)(?:#(.+))?$/;
@@ -18,9 +21,9 @@ async function check(url: string): Promise<string | undefined> {
 	return headingAnchors(await response.text()).has(anchor) ? undefined : `${url}: no heading for #${anchor}`;
 }
 
-const problems = (await Promise.all(HA_GUIDES.map(check))).filter((p) => p !== undefined);
+const problems = (await Promise.all(LINKS.map(check))).filter((p) => p !== undefined);
 if (problems.length > 0) {
 	console.error(problems.join('\n'));
 	process.exit(1);
 }
-console.log(`Guides checked:\n${HA_GUIDES.join('\n')}`);
+console.log(`Checked:\n${LINKS.join('\n')}`);
