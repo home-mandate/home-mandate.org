@@ -10,7 +10,7 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 	import { m } from '#lib/paraglide/messages.js';
 
-	// The home page: the promise, three answers, one evening, four sections.
+	// The home page: the promise, three answers, three requests, four sections.
 	const locale = $derived(getLocale());
 	const facts = [m.home_fact_free, m.home_fact_local, m.home_fact_nocode];
 </script>

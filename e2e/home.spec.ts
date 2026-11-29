@@ -93,6 +93,16 @@ for (const lang of LANGUAGES) {
 	});
 }
 
+test('the lead of the scenes uses the width of the page and wraps only where it must', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	for (const prefix of ['', '/de']) {
+		await page.goto(`${prefix}/`);
+		const lead = page.locator('section[aria-labelledby="scenario-title"] .lead');
+		const lines = await lead.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+		expect(lines, prefix || '/').toBeLessThan(1.5);
+	}
+});
+
 test('home page has no horizontal scroll', async ({ page }) => {
 	for (const width of [375, 768, 1024, 1280, 1440]) {
 		await page.setViewportSize({ width, height: 900 });

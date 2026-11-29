@@ -27,7 +27,7 @@
 					<a href={pathIn(area.path, locale)} data-area={area.n}>
 						<span class="top">
 							<span class="icon" aria-hidden="true"><Icon name={area.icon} size={22} /></span>
-							<span class="who mono">{m.common_area({ n: area.n })} · {area.who()}</span>
+							<span class="who mono">{m.common_area()} · {area.who()}</span>
 						</span>
 						<span class="title">{area.title()}</span>
 						<span class="body">{area.body()}</span>
@@ -88,11 +88,12 @@
 		border-color: var(--ms-border-strong);
 		box-shadow: var(--ms-shadow-1);
 	}
+	/* Icon above the label: the label stays on one line, left-aligned, in every language. */
 	.top {
 		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 12px;
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 14px;
 	}
 	.icon {
 		display: grid;
@@ -105,7 +106,6 @@
 	.who {
 		font-size: 13px;
 		color: var(--ms-text-muted);
-		text-align: end;
 	}
 	.title {
 		font-size: 26px;

@@ -38,7 +38,7 @@
 	"home_deny_example": "Disarm the alarm",
 	"home_rule_lead": "The basic rule:",
 	"home_rule_body": "anything you have not explicitly allowed is not allowed.",
-	"home_scenario_title": "One evening, three requests",
+	"home_scenario_title": "Three requests, three answers",
 	"home_scenario_lead": "The same mandate answers each one – in your home, not at the assistant’s provider.",
 	"home_node_agent": "Assistant",
 	"home_node_home": "Home",
