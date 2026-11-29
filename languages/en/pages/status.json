@@ -1,7 +1,7 @@
 {
   "status_meta_title": "Technical status: versions and conformance reports",
   "status_meta_description": "Which version of the Home-Mandate specifications applies, what each implementation supports and what the published conformance reports confirm.",
-  "status_eyebrow": "Section 4 · Technical",
+  "status_eyebrow": "Section · Technical",
   "status_title": "Technical status",
   "status_lead": "Which version applies right now, what each implementation supports and what the public conformance tests confirm. Every figure comes straight from the releases on GitHub.",
   "status_as_of": "As of {date}",

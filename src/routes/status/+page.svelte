@@ -8,6 +8,7 @@
 	import { status } from '#lib/generated/status.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { RELAY_TESTING_URL, SPEC_TESTING_URL } from '#lib/site.ts';
 	import { formatDate } from '#lib/spec/date.ts';
 	import { repositoryCount } from '#lib/status/view.ts';
 
@@ -65,8 +66,8 @@
 			<h2 id="status-open">{m.status_open_title()}</h2>
 			<p class="sub">{m.status_open_lead()}</p>
 			<div class="tools">
-				<ExternalLink href="https://github.com/home-mandate/spec#readme">{m.status_open_spec_tools()}</ExternalLink>
-				<ExternalLink href="https://github.com/home-mandate/relay-spec#readme">{m.status_open_relay_tools()}</ExternalLink>
+				<ExternalLink href={SPEC_TESTING_URL}>{m.status_open_spec_tools()}</ExternalLink>
+				<ExternalLink href={RELAY_TESTING_URL}>{m.status_open_relay_tools()}</ExternalLink>
 			</div>
 		</div>
 		<ul class="checks">

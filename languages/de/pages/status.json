@@ -1,7 +1,7 @@
 {
   "status_meta_title": "Technischer Stand: Versionen und Konformitätsberichte",
   "status_meta_description": "Welche Version der Home-Mandate-Spezifikationen gilt, was jede Umsetzung unterstützt und was die veröffentlichten Konformitätsberichte bestätigen.",
-  "status_eyebrow": "Bereich 4 · Technik",
+  "status_eyebrow": "Bereich · Technik",
   "status_title": "Technischer Stand",
   "status_lead": "Welche Version gerade gilt, was jede Umsetzung unterstützt und was die öffentlichen Konformitätstests bestätigen. Jede Angabe kommt direkt aus den Releases auf GitHub.",
   "status_as_of": "Stand {date}",
