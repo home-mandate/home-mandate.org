@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 // The frame of the four sections: navigation, developer band, old addresses and
 // everyday words on the pages for everyone.
 const LANGUAGES = [
-	{ tag: 'en', prefix: '', nav: ['The standard', 'Implementations', 'Playground', 'Technical'], menu: 'Menu' },
-	{ tag: 'de', prefix: '/de', nav: ['Der Standard', 'Umsetzungen', 'Spielwiese', 'Technik'], menu: 'Menü' }
+	{ tag: 'en', prefix: '', nav: ['The standard', 'Implementations', 'Playground', 'Technical'], menu: 'Menu', section: 'Section', footer: 'An independent open-source project.' },
+	{ tag: 'de', prefix: '/de', nav: ['Der Standard', 'Umsetzungen', 'Spielwiese', 'Technik'], menu: 'Menü', section: 'Bereich', footer: 'Ein unabhängiges Open-Source-Projekt.' }
 ];
 const ACTIVE: [path: string, entry: number | undefined][] = [
 	['/', undefined],
@@ -84,6 +84,31 @@ for (const lang of LANGUAGES) {
 				}
 				await expect(band.locator('a[href="https://github.com/home-mandate"]')).toHaveCount(1);
 			}
+		});
+
+		test('sections carry no numbers, on the home page and on their own pages', async ({ page }) => {
+			await page.goto(`${lang.prefix}/`);
+			const labels = page.locator('section[aria-labelledby="home-areas"] .who');
+			await expect(labels).toHaveCount(4);
+			for (const label of await labels.allInnerTexts()) expect(label).toMatch(new RegExp(`^${lang.section} · \\D+$`));
+			for (const path of ['/standard/', '/implementations/', '/implementations/home-assistant/', '/playground/', '/status/']) {
+				await page.goto(`${lang.prefix}${path}`);
+				await expect(page.locator('main .kicker').first(), path).toHaveText(new RegExp(`^${lang.section} · \\D+$`));
+			}
+		});
+
+		test('the labels of the section cards stay on one line', async ({ page }) => {
+			await page.goto(`${lang.prefix}/`);
+			const heights = await page.locator('section[aria-labelledby="home-areas"] .who').evaluateAll((all) =>
+				all.map((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight || '16'))
+			);
+			for (const lines of heights) expect(lines).toBeLessThan(1.5);
+		});
+
+		test('the footer says what the project is, without naming other projects', async ({ page }) => {
+			await page.goto(`${lang.prefix}/`);
+			await expect(page.locator('footer')).toContainText(lang.footer);
+			await expect(page.locator('footer')).not.toContainText('Home Assistant.');
 		});
 
 		test('the pages for everyone use everyday words', async ({ page }) => {

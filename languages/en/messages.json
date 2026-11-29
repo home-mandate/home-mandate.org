@@ -54,7 +54,7 @@
   "footer_areas": "Sections",
   "footer_help": "Help",
   "footer_faq": "Frequently asked questions",
-  "footer_independent": "An independent open-source project. Not part of Home Assistant.",
+  "footer_independent": "An independent open-source project.",
   "band_text": "Open standard · First implementation for Home Assistant · Decided in your home",
   "dev_band_eyebrow": "For engineers and developers",
   "dev_band_title": "Everything technical lives on GitHub.",
