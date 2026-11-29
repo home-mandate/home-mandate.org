@@ -18,7 +18,7 @@ const ACTIVE: [path: string, entry: number | undefined][] = [
 	['/status/', 3],
 	['/implement/', 3],
 	['/implement/relay/', 3],
-	['/how-it-works/', 3],
+	['/how-it-works/', 0],
 	['/faq/', undefined]
 ];
 // Pages for everyone: no technical words there (links may still point to technical pages).
@@ -120,6 +120,28 @@ for (const lang of LANGUAGES) {
 		});
 	});
 }
+
+test('every section page names its place for search engines (JSON-LD)', async ({ page, request }) => {
+	const status = (await (await request.get('/status.json')).json()) as { implementations: { id: string; version: string }[] };
+	const ha = status.implementations.find((i) => i.id === 'ha-home-mandate');
+	const types: [path: string, type: string | undefined][] = [
+		['/standard/', undefined],
+		['/implementations/', undefined],
+		['/implementations/home-assistant/', 'SoftwareApplication'],
+		['/playground/', undefined],
+		['/status/', 'Dataset']
+	];
+	for (const prefix of ['', '/de']) {
+		for (const [path, type] of types) {
+			await page.goto(`${prefix}${path}`);
+			const blocks = (await page.locator('script[type="application/ld+json"]').allTextContents()).map((t) => JSON.parse(t) as Record<string, unknown>);
+			const crumbs = blocks.find((b) => b['@type'] === 'BreadcrumbList') as { itemListElement: { item: string }[] } | undefined;
+			expect(crumbs?.itemListElement.at(-1)?.item, `${prefix}${path}`).toBe(`https://home-mandate.org${prefix}${path}`);
+			if (type !== undefined) expect(blocks.map((b) => b['@type']), `${prefix}${path}`).toContain(type);
+			if (type === 'SoftwareApplication') expect(blocks.find((b) => b['@type'] === type)?.softwareVersion).toBe(ha?.version.slice(1));
+		}
+	}
+});
 
 test('no address is gone', async ({ request }) => {
 	for (const path of OLD_URLS) {

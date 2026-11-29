@@ -1,5 +1,6 @@
 <script lang="ts">
 	import PageMeta from '#lib/components/PageMeta.svelte';
+	import StructuredData from '#lib/components/StructuredData.svelte';
 	import Playground from '#lib/components/playground/Playground.svelte';
 	import PlaygroundNoScript from '#lib/components/playground/PlaygroundNoScript.svelte';
 	import { playgroundTexts } from '#lib/content/pages/playground.ts';
@@ -13,6 +14,7 @@
 </script>
 
 <PageMeta title="{m.playground_meta_title()} – {m.site_name()}" description={m.playground_intro()} />
+<StructuredData trail={[{ name: m.nav_playground(), path: '/playground/' }]} />
 
 <svelte:head>
 	<script type="module" src={scripts.playground}></script>

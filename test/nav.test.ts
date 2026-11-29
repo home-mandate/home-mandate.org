@@ -22,7 +22,7 @@ describe('main navigation', () => {
 		['/status/', 'status'],
 		['/implement/', 'status'],
 		['/implement/relay/', 'status'],
-		['/how-it-works/', 'status'],
+		['/how-it-works/', 'standard'],
 		['/changelog/', 'status'],
 		['/changelog/relay/', 'status'],
 		['/relay/errors/', 'status'],

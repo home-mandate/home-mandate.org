@@ -104,8 +104,24 @@ describe('llmsTxt', () => {
 	it('lists the English indexable pages with title and description', () => {
 		const text = llmsTxt(pages, site);
 		expect(text).toContain('- [Frequently asked questions](https://home-mandate.org/faq/): Short answers.');
-		expect(text).not.toContain('/de/');
+		expect(text).not.toContain('/de/faq/');
 		expect(text).not.toContain('contact/sent');
+	});
+
+	it('puts the sections first, then the explaining pages; the rest under Optional', () => {
+		const text = llmsTxt([...pages, page('https://home-mandate.org/imprint/', { title: 'Imprint' }), page('https://home-mandate.org/status/', { title: 'Status' })], site);
+		const order = ['## Start here', 'https://home-mandate.org/)', 'https://home-mandate.org/status/)', '## Explained', 'https://home-mandate.org/faq/)', '## Optional', 'https://home-mandate.org/imprint/)'];
+		const at = order.map((part) => text.indexOf(part));
+		expect(at.every((i) => i >= 0)).toBe(true);
+		expect([...at].sort((a, b) => a - b)).toEqual(at);
+		expect(text).not.toContain('## For implementers');
+	});
+
+	it('names the full text, the data as JSON and the other languages', () => {
+		const text = llmsTxt(pages, site);
+		expect(text).toContain('The full text of these pages: https://home-mandate.org/llms-full.txt');
+		expect(text).toContain('Versions and conformance results as JSON: https://home-mandate.org/status.json');
+		expect(text).toContain('The same pages in other languages, under the same paths: https://home-mandate.org/de/');
 	});
 });
 
@@ -117,6 +133,11 @@ describe('pageText', () => {
 			'<svg aria-hidden="true"><text>icon</text></svg><ul><li>first</li><li>second</li></ul>' +
 			'<h2 id="a"><span class="num">1</span> <span class="title">Goal</span></h2><button>Copy</button><script>x()</script></main><footer>Imprint</footer>';
 		expect(pageText(html)).toBe('# Why & how\n\nOne link.\n\n- first\n- second\n\n## 1 Goal');
+	});
+
+	it('keeps table cells and inline elements next to each other apart', () => {
+		const html = '<main><table><tr><th>Name</th><!--[--><th>Version</th></tr><!--]--><tr><td>spec</td><td>v0.2.0</td></tr></table><p>Signatures<span>not claimed</span></p><p><a href="/a">Report (process)</a><a href="/b">Report (HTTP)</a></p></main>';
+		expect(pageText(html)).toBe('Name | Version\nspec | v0.2.0\n\nSignatures not claimed\n\nReport (process) Report (HTTP)');
 	});
 
 	it('is empty for a page without main content', () => {
@@ -139,6 +160,17 @@ describe('llmsFullTxt', () => {
 		expect(text).toContain('---\n\nSource: https://home-mandate.org/faq/\n\n# FAQ\n\nAnswers.\n');
 		expect(text).not.toContain('Antworten');
 		expect(text).not.toContain('Old.');
+	});
+
+	it('follows the order of llms.txt: the sections before the rest', () => {
+		const text = llmsFullTxt(
+			[
+				{ info: page('https://home-mandate.org/changelog/', { title: 'Changelog' }), text: 'Changes.' },
+				{ info: page('https://home-mandate.org/standard/', { title: 'Standard' }), text: 'The standard.' }
+			],
+			site
+		);
+		expect(text.indexOf('The standard.')).toBeLessThan(text.indexOf('Changes.'));
 	});
 });
 

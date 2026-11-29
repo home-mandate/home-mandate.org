@@ -13,10 +13,10 @@ export type NavId = (typeof NAV)[number]['id'];
 const SECTION_OF: [prefix: string, id: NavId][] = [
 	['/relay/errors/', 'status'],
 	['/implement/', 'status'],
-	['/how-it-works/', 'status'],
 	['/changelog/', 'status'],
 	['/why/', 'standard'],
 	['/everyday/', 'standard'],
+	['/how-it-works/', 'standard'],
 	['/spec/', 'standard'],
 	['/relay/', 'standard'],
 	['/glossary/', 'standard']
