@@ -18,6 +18,9 @@ for (const lang of LANGUAGES) {
 			for (const path of ['/spec/v0/', '/relay/v0/', '/status/', '/everyday/', '/implementations/']) {
 				await expect(page.locator(`main a[href="${lang.prefix}${path}"]`).first()).toBeVisible();
 			}
+			// For engineers: the text of each specification on GitHub, not the front page of its repository.
+			await expect(page.locator('main a[href^="https://github.com/home-mandate/spec/blob/v"][href$="/SPEC-v0.md"]')).toHaveCount(1);
+			await expect(page.locator('main a[href^="https://github.com/home-mandate/relay-spec/blob/v"][href$="/RELAY-v0.md"]')).toHaveCount(1);
 		});
 
 		test('the diagram is a list that reads without the drawing', async ({ page }) => {

@@ -2,6 +2,7 @@
 	import ExternalLink from '../ExternalLink.svelte';
 	import Icon from '../Icon.svelte';
 	import { pathIn } from '#lib/locale.ts';
+	import { RELAY_TEXT_URL, SPEC_TEXT_URL } from '#lib/site.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
@@ -19,7 +20,7 @@
 			read: m.standard_rulebook_read,
 			github: m.standard_rulebook_github,
 			path: '/spec/v0/',
-			repository: 'https://github.com/home-mandate/spec',
+			repository: SPEC_TEXT_URL,
 			icon: 'doc'
 		},
 		access: {
@@ -31,7 +32,7 @@
 			read: m.standard_access_read,
 			github: m.standard_access_github,
 			path: '/relay/v0/',
-			repository: 'https://github.com/home-mandate/relay-spec',
+			repository: RELAY_TEXT_URL,
 			icon: 'link'
 		}
 	} as const;

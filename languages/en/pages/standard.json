@@ -1,7 +1,7 @@
 {
 	"standard_meta_title": "The Home-Mandate standard: what AI may do in a smart home",
 	"standard_meta_description": "An open, vendor-neutral standard: every AI assistant gets a mandate, decisions are made at home – allow, ask or deny.",
-	"standard_eyebrow": "Section 1 · The standard",
+	"standard_eyebrow": "Section · The standard",
 	"standard_title": "An open standard for what AI may do in your home.",
 	"standard_lead": "Home-Mandate describes how a household gives an AI assistant permissions and how those permissions are checked in your home. It has two parts: the rulebook and the access service. Any vendor may use both.",
 	"standard_problem_title": "Today an AI assistant gets the master key.",
