@@ -17,9 +17,7 @@
 			body: m.standard_rulebook_body,
 			forYou: m.standard_rulebook_for_you,
 			who: m.standard_rulebook_who,
-			read: m.standard_rulebook_read,
 			github: m.standard_rulebook_github,
-			path: '/spec/v0/',
 			repository: SPEC_TEXT_URL,
 			icon: 'doc'
 		},
@@ -29,9 +27,7 @@
 			body: m.standard_access_body,
 			forYou: m.standard_access_for_you,
 			who: m.standard_access_who,
-			read: m.standard_access_read,
 			github: m.standard_access_github,
-			path: '/relay/v0/',
 			repository: RELAY_TEXT_URL,
 			icon: 'link'
 		}
@@ -47,7 +43,6 @@
 		<p>{t.body()}</p>
 		<p class="for-you"><strong>{m.common_for_you()}</strong> {t.forYou()}</p>
 		<div class="links">
-			<a class="btn btn-secondary btn-sm" href={pathIn(t.path, locale)}>{t.read()}</a>
 			<ExternalLink class="text-link" href={t.repository}>{t.github()}</ExternalLink>
 		</div>
 	</div>

@@ -15,9 +15,11 @@ for (const lang of LANGUAGES) {
 			for (const id of ['standard-problem', 'standard-what', 'standard-gain', 'standard-flow', 'standard-parts', 'standard-open', 'standard-everyday']) {
 				await expect(page.locator(`section[aria-labelledby="${id}"] h2#${id}`)).toHaveCount(1);
 			}
-			for (const path of ['/spec/v0/', '/relay/v0/', '/status/', '/everyday/', '/implementations/']) {
+			for (const path of ['/how-it-works/', '/status/', '/everyday/', '/implementations/']) {
 				await expect(page.locator(`main a[href="${lang.prefix}${path}"]`).first()).toBeVisible();
 			}
+			// The full texts of the specifications are technical: linked from /status/, not from here.
+			await expect(page.locator(`main a[href="${lang.prefix}/spec/v0/"], main a[href="${lang.prefix}/relay/v0/"]`)).toHaveCount(0);
 			// For engineers: the text of each specification on GitHub, not the front page of its repository.
 			await expect(page.locator('main a[href^="https://github.com/home-mandate/spec/blob/v"][href$="/SPEC-v0.md"]')).toHaveCount(1);
 			await expect(page.locator('main a[href^="https://github.com/home-mandate/relay-spec/blob/v"][href$="/RELAY-v0.md"]')).toHaveCount(1);

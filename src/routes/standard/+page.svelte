@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import PageMeta from '#lib/components/PageMeta.svelte';
+	import StructuredData from '#lib/components/StructuredData.svelte';
 	import StepNumber from '#lib/components/StepNumber.svelte';
 	import FlowDiagram from '#lib/components/standard/FlowDiagram.svelte';
 	import ProblemCompare from '#lib/components/standard/ProblemCompare.svelte';
@@ -50,6 +51,7 @@
 </script>
 
 <PageMeta title="{m.standard_meta_title()} – {m.site_name()}" description={m.standard_meta_description()} />
+<StructuredData trail={[{ name: m.nav_standard(), path: '/standard/' }]} />
 
 <section class="wrap intro" aria-labelledby="standard-title">
 	<span class="kicker mono">{m.standard_eyebrow()}</span>
@@ -107,6 +109,7 @@
 		<p class="sub">{m.standard_flow_lead()}</p>
 	</div>
 	<FlowDiagram />
+	<a class="text-link more" href={pathIn('/how-it-works/', locale)}>{m.standard_flow_more()}<Icon name="arrow" size={18} /></a>
 </section>
 
 <section class="wrap section" aria-labelledby="standard-parts">
@@ -297,6 +300,9 @@
 	.open-facts dd {
 		margin: 4px 0 0;
 		font-weight: 650;
+	}
+	.more {
+		margin-block-start: 24px;
 	}
 	.everyday {
 		display: flex;
