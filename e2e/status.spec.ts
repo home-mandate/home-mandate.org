@@ -26,6 +26,8 @@ for (const lang of LANGUAGES) {
 			await page.goto(`${lang.prefix}/status/`);
 			await expect(page.getByRole('heading', { level: 1 })).toHaveText(lang.title);
 			await expect(page.locator('article[aria-labelledby^="spec-"]')).toHaveCount(2);
+			// The full texts of the specifications are reached from here (the technical section).
+			for (const path of ['/spec/v0/', '/relay/v0/']) await expect(page.locator(`main a[href="${lang.prefix}${path}"]`)).toHaveCount(1);
 			await expect(page.locator('article[aria-labelledby^="impl-"]')).toHaveCount(IMPLEMENTATIONS.length);
 			const table = page.locator('table');
 			await expect(table.locator('caption')).toHaveText(lang.caption);

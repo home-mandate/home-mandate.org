@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { breadcrumbLd, definedTermSetLd, faqPageLd, jsonLdScript, ogImage, ogLocale, specLd, websiteLd } from '../src/lib/seo.ts';
+import { breadcrumbLd, datasetLd, definedTermSetLd, faqPageLd, jsonLdScript, ogImage, ogLocale, softwareLd, specLd, websiteLd } from '../src/lib/seo.ts';
 
 const parse = (script: string): unknown => JSON.parse(script.replace(/^<script type="application\/ld\+json">/, '').replace(/<\/script>$/, ''));
 
@@ -130,6 +130,49 @@ describe('definedTermSetLd', () => {
 			inLanguage: 'en',
 			hasDefinedTerm: [{ '@type': 'DefinedTerm', name: 'Agent', termCode: 'agent', description: 'A program that acts.' }]
 		});
+	});
+});
+
+describe('softwareLd', () => {
+	it('describes an implementation with the facts of its lock entry', () => {
+		const ld = softwareLd({
+			name: 'Home-Mandate for Home Assistant',
+			description: 'Limits for AI assistants.',
+			url: 'https://home-mandate.org/implementations/home-assistant/',
+			repository: 'home-mandate/ha-home-mandate',
+			version: 'v0.1.3',
+			date: '2026-11-19',
+			license: 'AGPL-3.0-or-later',
+			platform: 'Home Assistant',
+			locale: 'en'
+		});
+		expect(ld).toMatchObject({
+			'@type': 'SoftwareApplication',
+			applicationCategory: 'HomeAutomationApplication',
+			operatingSystem: 'Home Assistant',
+			softwareVersion: '0.1.3',
+			datePublished: '2026-11-19',
+			license: 'https://spdx.org/licenses/AGPL-3.0-or-later.html',
+			isAccessibleForFree: true,
+			offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+			codeRepository: 'https://github.com/home-mandate/ha-home-mandate',
+			inLanguage: 'en'
+		});
+		expect(ld.publisher).toMatchObject({ '@type': 'Organization' });
+	});
+});
+
+describe('datasetLd', () => {
+	it('describes /status/ as a dataset with /status.json as its download', () => {
+		const ld = datasetLd({ name: 'Technical status', description: 'Versions and reports.', url: 'https://home-mandate.org/status/', modified: '2026-11-26', locale: 'de' });
+		expect(ld).toMatchObject({
+			'@type': 'Dataset',
+			dateModified: '2026-11-26',
+			license: 'https://creativecommons.org/licenses/by/4.0/',
+			inLanguage: 'de',
+			distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: 'https://home-mandate.org/status.json' }]
+		});
+		expect(ld.creator).toMatchObject({ '@type': 'Organization' });
 	});
 });
 

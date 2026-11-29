@@ -2,12 +2,15 @@
 	import ExternalLink from '#lib/components/ExternalLink.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageMeta from '#lib/components/PageMeta.svelte';
+	import StructuredData from '#lib/components/StructuredData.svelte';
 	import ConformanceMatrix from '#lib/components/status/ConformanceMatrix.svelte';
 	import ImplStatusCard from '#lib/components/status/ImplStatusCard.svelte';
 	import SpecStatusCard from '#lib/components/status/SpecStatusCard.svelte';
 	import { status } from '#lib/generated/status.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
+	import { urlIn } from '#lib/locale.ts';
+	import { datasetLd } from '#lib/seo.ts';
 	import { RELAY_TESTING_URL, SPEC_TESTING_URL } from '#lib/site.ts';
 	import { formatDate } from '#lib/spec/date.ts';
 	import { repositoryCount } from '#lib/status/view.ts';
@@ -23,6 +26,10 @@
 </script>
 
 <PageMeta title="{m.status_meta_title()} – {m.site_name()}" description={m.status_meta_description()} />
+<StructuredData
+	trail={[{ name: m.nav_status(), path: '/status/' }]}
+	data={datasetLd({ name: m.status_meta_title(), description: m.status_meta_description(), url: urlIn('/status/', getLocale()), modified: status.asOf, locale: getLocale() })}
+/>
 
 <section class="wrap intro" aria-labelledby="status-title">
 	<span class="kicker mono">{m.status_eyebrow()}</span>
