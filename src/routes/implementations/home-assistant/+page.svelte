@@ -3,20 +3,25 @@
 	import ExternalLink from '#lib/components/ExternalLink.svelte';
 	import Icon from '#lib/components/Icon.svelte';
 	import PageMeta from '#lib/components/PageMeta.svelte';
+	import StructuredData from '#lib/components/StructuredData.svelte';
 	import RichText from '#lib/components/RichText.svelte';
 	import StepNumber from '#lib/components/StepNumber.svelte';
-	import InstallSteps, { HA_REPOSITORY } from '#lib/components/implementations/InstallSteps.svelte';
+	import InstallSteps from '#lib/components/implementations/InstallSteps.svelte';
 	import MoreImplementations from '#lib/components/implementations/MoreImplementations.svelte';
 	import PhoneApproval from '#lib/components/implementations/PhoneApproval.svelte';
 	import type { IconName } from '#lib/icons.ts';
 	import { pathIn, urlIn } from '#lib/locale.ts';
 	import { m } from '#lib/paraglide/messages.js';
 	import { getLocale } from '#lib/paraglide/runtime.js';
-	import { breadcrumbLd, jsonLdScript } from '#lib/seo.ts';
+	import { status } from '#lib/generated/status.ts';
+	import { softwareLd } from '#lib/seo.ts';
+	import { HA_REPOSITORY } from '#lib/site.ts';
 
 	// Section 2: the guardian for Home Assistant - what it does, what you control and how
 	// to install it. Details stay in the repository; the README links #install here.
 	const locale = $derived(getLocale());
+	// The facts of the structured data come from status.lock.json, like on /status/.
+	const ha = status.implementations.find((i) => i.id === 'ha-home-mandate');
 	const what: { icon: IconName; title: () => string; body: () => string }[] = [
 		{ icon: 'agent', title: m.ha_what_1_title, body: m.ha_what_1_body },
 		{ icon: 'doc', title: m.ha_what_2_title, body: m.ha_what_2_body },
@@ -45,16 +50,25 @@
 
 <PageMeta title="{m.ha_meta_title()} – {m.site_name()}" description={m.ha_meta_description()} />
 
-<svelte:head>
-	<!-- eslint-disable-next-line svelte/no-at-html-tags -- JSON-LD from our own texts, "<" escaped -->
-	{@html jsonLdScript(
-		breadcrumbLd([
-			{ name: m.site_name(), url: urlIn('/', locale) },
-			{ name: m.nav_implementations(), url: urlIn('/implementations/', locale) },
-			{ name: 'Home Assistant', url: urlIn('/implementations/home-assistant/', locale) }
-		])
-	)}
-</svelte:head>
+<StructuredData
+	trail={[
+		{ name: m.nav_implementations(), path: '/implementations/' },
+		{ name: 'Home Assistant', path: '/implementations/home-assistant/' }
+	]}
+	data={ha === undefined
+		? undefined
+		: softwareLd({
+				name: m.ha_meta_title(),
+				description: m.ha_meta_description(),
+				url: urlIn('/implementations/home-assistant/', locale),
+				repository: ha.repository,
+				version: ha.version,
+				date: ha.date,
+				license: ha.license,
+				platform: ha.platform ?? 'Home Assistant',
+				locale
+			})}
+/>
 
 <section class="wrap hero" aria-labelledby="ha-title">
 	<div class="hero-text">

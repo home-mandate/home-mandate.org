@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Icon from '#lib/components/Icon.svelte';
 	import PageMeta from '#lib/components/PageMeta.svelte';
+	import StructuredData from '#lib/components/StructuredData.svelte';
 	import MoreImplementations from '#lib/components/implementations/MoreImplementations.svelte';
 	import { pathIn } from '#lib/locale.ts';
 	import { m } from '#lib/paraglide/messages.js';
@@ -11,6 +12,7 @@
 </script>
 
 <PageMeta title="{m.impls_meta_title()} – {m.site_name()}" description={m.impls_meta_description()} />
+<StructuredData trail={[{ name: m.nav_implementations(), path: '/implementations/' }]} />
 
 <section class="wrap intro" aria-labelledby="impls-title">
 	<span class="kicker mono">{m.impls_eyebrow()}</span>
