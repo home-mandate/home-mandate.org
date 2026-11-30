@@ -17,6 +17,9 @@
 
 	// Section 4: versions and conformance reports, only from status.lock.json and the
 	// reports scripts/import-status.ts checked.
+	// The description names the current versions, from the same data as the page.
+	const versionOf = (id: string): string => [...status.specifications, ...status.implementations].find((e) => e.id === id)?.version ?? '';
+	const description = $derived(m.status_meta_description({ spec: versionOf('spec'), relay: versionOf('relay-spec'), ha: versionOf('ha-home-mandate') }));
 	const open = [
 		{ title: m.status_open_1_title, body: m.status_open_1_body },
 		{ title: m.status_open_2_title, body: m.status_open_2_body },
@@ -25,10 +28,10 @@
 	];
 </script>
 
-<PageMeta title="{m.status_meta_title()} – {m.site_name()}" description={m.status_meta_description()} />
+<PageMeta title="{m.status_meta_title()} – {m.site_name()}" description={description} />
 <StructuredData
 	trail={[{ name: m.nav_status(), path: '/status/' }]}
-	data={datasetLd({ name: m.status_meta_title(), description: m.status_meta_description(), url: urlIn('/status/', getLocale()), modified: status.asOf, locale: getLocale() })}
+	data={datasetLd({ name: m.status_meta_title(), description, url: urlIn('/status/', getLocale()), modified: status.asOf, locale: getLocale() })}
 />
 
 <section class="wrap intro" aria-labelledby="status-title">

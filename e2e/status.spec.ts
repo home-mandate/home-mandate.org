@@ -73,6 +73,17 @@ for (const lang of LANGUAGES) {
 	});
 }
 
+test('the description of /status/ names the current versions from the data', async ({ page, request }) => {
+	const data = (await (await request.get('/status.json')).json()) as { specifications: { id: string; version: string }[]; implementations: { id: string; version: string }[] };
+	const versions = [...data.specifications, ...data.implementations].filter((e) => ['spec', 'relay-spec', 'ha-home-mandate'].includes(e.id)).map((e) => e.version);
+	expect(versions).toHaveLength(3);
+	for (const prefix of ['', '/de']) {
+		await page.goto(`${prefix}/status/`);
+		const description = await page.locator('meta[name="description"]').getAttribute('content');
+		for (const version of versions) expect(description, prefix || '/').toContain(version);
+	}
+});
+
 test('/status.json is the generated data', async ({ request }) => {
 	const response = await request.get('/status.json');
 	expect(response.status()).toBe(200);
