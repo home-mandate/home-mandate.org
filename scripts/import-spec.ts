@@ -72,8 +72,8 @@ function main(): void {
 	if (!isOfficialRepository(lock.repository)) {
 		throw new Error(`spec.lock.json: repository must be ${OFFICIAL_REPOSITORY}`);
 	}
-	if (!Array.isArray(lock.versions) || lock.versions.length === 0) throw new Error('spec.lock.json: no versions');
-	const latest = lock.versions[lock.versions.length - 1];
+	const latest = Array.isArray(lock.versions) ? lock.versions.at(-1) : undefined;
+	if (latest === undefined) throw new Error('spec.lock.json: no versions');
 
 	rmSync(ASSETS, { recursive: true, force: true });
 	mkdirSync(ASSETS, { recursive: true });
