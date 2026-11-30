@@ -22,6 +22,11 @@
 //     Fills reports/ for status.lock.json: downloads every pinned report that is not stored
 //     yet with its attestations, checks both and stores them. For entries added by hand.
 //
+//   node scripts/status-update.ts --paths <file>
+//     Checks the changed paths listed in <file> (one per line, as git diff --name-only writes
+//     them): a pull request of branch status/update may change only the lock files and
+//     reports/. Run by ci.yml with the code of the default branch.
+//
 //   node scripts/status-update.ts --check <dir>
 //     Checks what the first step wrote before it is committed: only those files, status.lock.json
 //     passes the same checks as in the build, the new reports are pinned and their stored
@@ -31,7 +36,7 @@ import { appendFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readdirS
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fetchLimited } from './lib/download.ts';
-import { checkAdded, checkHandoff, checkRemoved, checkStore, MAX_BUNDLE_BYTES, mergeBundles, planHandoff, readStoredBundle, readStoredReport, REPORTS_DIR } from './lib/reports.ts';
+import { checkAdded, checkHandoff, checkRemoved, checkStore, MAX_BUNDLE_BYTES, mergeBundles, planHandoff, readStoredBundle, readStoredReport, REPORTS_DIR, updatePathProblems } from './lib/reports.ts';
 import { checkDigest } from './lib/conformance.ts';
 import { sha256 } from './lib/spec.ts';
 import { parseLock, type LockEntry } from './lib/status.ts';
@@ -291,9 +296,17 @@ function check(dir: string): void {
 	console.log(`${dir}: ${files.join(', ')} checked`);
 }
 
+/** The changed paths of an update pull request: only lock files and stored reports. */
+function paths(file: string): void {
+	const problems = updatePathProblems(readFileSync(file, 'utf8').split('\n'));
+	if (problems.length > 0) throw new Error(`an update pull request may change only the lock files and ${REPORTS_DIR}/, not:\n${problems.join('\n')}`);
+	console.log('changed paths: lock files and reports only');
+}
+
 const [mode, dir] = process.argv.slice(2);
 if (mode === '--attest') attest();
+else if (mode === '--paths' && dir) paths(dir);
 else if (mode === '--store') await store();
 else if (mode === '--check' && dir) check(dir);
 else if (mode && !mode.startsWith('-')) await run(mode);
-else throw new Error('usage: node scripts/status-update.ts <out-dir> | --check <dir> | --attest | --store');
+else throw new Error('usage: node scripts/status-update.ts <out-dir> | --check <dir> | --paths <file> | --attest | --store');

@@ -157,3 +157,11 @@ export function checkRemoved(paths: readonly string[], existing: ReadonlySet<str
 		return [];
 	});
 }
+
+/** What an update pull request (branch status/update) may change: the lock files and stored reports. */
+const UPDATE_PATH = /^(?:status\.lock\.json|spec\.lock\.json|relay\.lock\.json|reports\/[0-9a-f]{64}\.jsonl?)$/;
+
+/** The changed paths an update pull request may not touch (empty lines ignored). */
+export function updatePathProblems(paths: readonly string[]): string[] {
+	return paths.filter((path) => path !== '' && !UPDATE_PATH.test(path));
+}

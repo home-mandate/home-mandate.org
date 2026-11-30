@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkAdded, checkHandoff, checkRemoved, checkStore, MAX_BUNDLE_BYTES, mergeBundles, obsoleteFiles, planHandoff, readStoredBundle, readStoredReport } from '../scripts/lib/reports.ts';
+import { checkAdded, checkHandoff, checkRemoved, checkStore, MAX_BUNDLE_BYTES, mergeBundles, obsoleteFiles, planHandoff, readStoredBundle, readStoredReport, updatePathProblems } from '../scripts/lib/reports.ts';
 import { sha256 } from '../scripts/lib/spec.ts';
 
 const REPORT = Buffer.from('{"manifest":"x","classes":{}}');
@@ -162,5 +162,28 @@ describe('mergeBundles', () => {
 		expect(mergeBundles(stored, Buffer.from('{"b":2}\n{"c":3}\n')).toString()).toBe('{"a":1}\n{"b":2}\n{"c":3}\n');
 		expect(mergeBundles(undefined, Buffer.from('{"c":3}')).toString()).toBe('{"c":3}\n');
 		expect(mergeBundles(stored, stored).equals(stored)).toBe(true);
+	});
+});
+
+describe('updatePathProblems', () => {
+	it('allows the lock files and stored reports, nothing else', () => {
+		expect(updatePathProblems(['status.lock.json', 'spec.lock.json', 'relay.lock.json', `reports/${SHA}.json`, `reports/${SHA}.jsonl`])).toEqual([]);
+	});
+	it('names every other path, also look-alikes', () => {
+		const bad = [
+			'scripts/status-update.ts',
+			'.github/workflows/ci.yml',
+			'reports/README.md',
+			`reports/${SHA.toUpperCase()}.json`,
+			`reports/sub/${SHA}.json`,
+			`reports/../${SHA}.json`,
+			'status.lock.json.bak',
+			'./status.lock.json',
+			'docs/status.lock.json'
+		];
+		expect(updatePathProblems(['status.lock.json', ...bad])).toEqual(bad);
+	});
+	it('ignores empty lines', () => {
+		expect(updatePathProblems(['', 'status.lock.json', ''])).toEqual([]);
 	});
 });
