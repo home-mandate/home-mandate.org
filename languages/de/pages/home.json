@@ -59,16 +59,12 @@
 	"home_step3_alt": "Eine gefälschte E-Mail erreicht den Assistenten, er fragt das Zuhause, das Zuhause antwortet ablehnen: Der Alarm bleibt an.",
 	"home_areas_title": "Wie möchtest du weitermachen?",
 	"home_areas_lead": "Vier Bereiche – von der Idee bis zum Prüfbericht.",
-	"home_area1_who": "Verstehen",
 	"home_area1_body": "Was Home-Mandate macht, welches Problem es löst und warum es allen Herstellern offensteht.",
 	"home_area1_link": "Den Standard verstehen",
-	"home_area2_who": "Installieren",
 	"home_area2_body": "Die Schutzinstanz für Home Assistant: was sie für dich tut und wie du sie in wenigen Schritten einrichtest.",
 	"home_area2_link": "Zur Home-Assistant-Umsetzung",
-	"home_area3_who": "Ausprobieren",
 	"home_area3_body": "Ein Mandat per Klick bauen und Bitten direkt im Browser testen – ohne Installation.",
 	"home_area3_link": "Zur Spielwiese",
-	"home_area4_who": "Nachprüfen",
 	"home_area4_body": "Welche Version gerade gilt und was die öffentlichen Tests bestätigen – laufend aus GitHub.",
 	"home_area4_link": "Zum technischen Stand"
 }

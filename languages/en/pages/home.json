@@ -59,16 +59,12 @@
 	"home_step3_alt": "A forged e-mail reaches the assistant, it asks the home, the home answers deny: the alarm stays on.",
 	"home_areas_title": "Where would you like to go next?",
 	"home_areas_lead": "Four sections – from the idea to the test report.",
-	"home_area1_who": "Understand",
 	"home_area1_body": "What Home-Mandate does, which problem it solves and why it is open to every vendor.",
 	"home_area1_link": "Understand the standard",
-	"home_area2_who": "Install",
 	"home_area2_body": "The guardian for Home Assistant: what it does for you and how to set it up in a few steps.",
 	"home_area2_link": "Go to the Home Assistant implementation",
-	"home_area3_who": "Try it",
 	"home_area3_body": "Build a mandate by clicking and test requests right in your browser – nothing to install.",
 	"home_area3_link": "Open the playground",
-	"home_area4_who": "Verify",
 	"home_area4_body": "Which version applies right now and what the public tests confirm – always current from GitHub.",
 	"home_area4_link": "See the technical status"
 }

@@ -6,11 +6,11 @@
 	import { getLocale } from '#lib/paraglide/runtime.js';
 
 	// The four sections of the site, each card one link.
-	const areas: { n: number; path: string; icon: IconName; title: () => string; who: () => string; body: () => string; link: () => string }[] = [
-		{ n: 1, path: '/standard/', icon: 'doc', title: m.nav_standard, who: m.home_area1_who, body: m.home_area1_body, link: m.home_area1_link },
-		{ n: 2, path: '/implementations/home-assistant/', icon: 'shield', title: m.nav_implementations, who: m.home_area2_who, body: m.home_area2_body, link: m.home_area2_link },
-		{ n: 3, path: '/playground/', icon: 'play', title: m.nav_playground, who: m.home_area3_who, body: m.home_area3_body, link: m.home_area3_link },
-		{ n: 4, path: '/status/', icon: 'test', title: m.nav_status, who: m.home_area4_who, body: m.home_area4_body, link: m.home_area4_link }
+	const areas: { n: number; path: string; icon: IconName; title: () => string; body: () => string; link: () => string }[] = [
+		{ n: 1, path: '/standard/', icon: 'doc', title: m.nav_standard, body: m.home_area1_body, link: m.home_area1_link },
+		{ n: 2, path: '/implementations/home-assistant/', icon: 'shield', title: m.nav_implementations, body: m.home_area2_body, link: m.home_area2_link },
+		{ n: 3, path: '/playground/', icon: 'play', title: m.nav_playground, body: m.home_area3_body, link: m.home_area3_link },
+		{ n: 4, path: '/status/', icon: 'test', title: m.nav_status, body: m.home_area4_body, link: m.home_area4_link }
 	];
 	const locale = $derived(getLocale());
 </script>
@@ -27,7 +27,7 @@
 					<a href={pathIn(area.path, locale)} data-area={area.n}>
 						<span class="top">
 							<span class="icon" aria-hidden="true"><Icon name={area.icon} size={22} /></span>
-							<span class="who mono">{m.common_area()} · {area.who()}</span>
+							<span class="who mono">{m.common_area()} · {area.title()}</span>
 						</span>
 						<span class="title">{area.title()}</span>
 						<span class="body">{area.body()}</span>
@@ -74,7 +74,7 @@
 		flex-direction: column;
 		gap: 14px;
 		inline-size: 100%;
-		padding: 28px;
+		padding: 24px;
 		border: 1px solid var(--ms-border);
 		border-radius: var(--ms-radius-lg);
 		background: var(--ms-surface);
@@ -108,7 +108,8 @@
 		color: var(--ms-text-muted);
 	}
 	.title {
-		font-size: 26px;
+		font-size: 24px;
+		hyphens: auto;
 		font-weight: 650;
 		letter-spacing: -0.01em;
 	}
@@ -127,7 +128,8 @@
 	a:hover .link {
 		text-decoration: underline;
 	}
-	@media (max-width: 1023.98px) {
+	/* Four columns only where a card is wide enough for "Section · Implementations" on one line. */
+	@media (max-width: 1439.98px) {
 		.grid {
 			grid-template-columns: repeat(2, minmax(0, 1fr));
 		}
