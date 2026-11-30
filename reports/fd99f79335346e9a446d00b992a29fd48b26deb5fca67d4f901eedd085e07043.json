@@ -1,0 +1,47 @@
+{
+  "spec": "v0",
+  "manifest": "acdcf7154a94dfd83c0ebec4657a59908c261fab70cc4463ea28f13b3a22bc94",
+  "binding": "process",
+  "implementation": {
+    "name": "home-mandate-spec-ts",
+    "version": "0.2.0"
+  },
+  "classes": {
+    "audit": {
+      "cases": 486,
+      "passed": 486,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    },
+    "audit-anchored": {
+      "cases": 48,
+      "passed": 48,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    },
+    "evaluator": {
+      "cases": 1044,
+      "passed": 1044,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    },
+    "selection": {
+      "cases": 37,
+      "passed": 37,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    },
+    "signatures": {
+      "cases": 139,
+      "passed": 139,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    }
+  },
+  "failures": []
+}

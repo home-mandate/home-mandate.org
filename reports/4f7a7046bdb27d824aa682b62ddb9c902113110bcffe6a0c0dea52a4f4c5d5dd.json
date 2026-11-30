@@ -1,0 +1,66 @@
+{
+  "spec": "relay-v0",
+  "version": "0.1.0",
+  "manifest": "2a32617c17e4d00de8109d68f94296a62997491f8a1a7d7601dfd766a96f4d5b",
+  "operator": "op.example.net",
+  "date": "2026-11-26",
+  "ct_verified": "2026-11-26",
+  "classes": {
+    "dns": {
+      "cases": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    },
+    "enrollment": {
+      "cases": 49,
+      "passed": 49,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    },
+    "issuance": {
+      "cases": 6,
+      "passed": 6,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    },
+    "metadata": {
+      "cases": 9,
+      "passed": 9,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    },
+    "relay": {
+      "cases": 12,
+      "passed": 12,
+      "failed": 0,
+      "skipped": 0,
+      "conforms": true
+    }
+  },
+  "failures": [],
+  "installations": {
+    "created": 2,
+    "unpaired": 2
+  },
+  "notes": [
+    "Public Suffix List: golang.org/x/net v0.62.0",
+    "the name domain does not show DNSSEC keys (RELAY-v0 section 7.1 asks for DNSSEC)",
+    "IPv6 stays unchecked (AAAA, agent connections): the agent connections went to \"127.0.0.1\" only, not to \"::1\""
+  ],
+  "incomplete": [],
+  "not_checked": [
+    "retention and use of the data of households (7.5)",
+    "backup keys of the relay held offline and tested (7.7)",
+    "the private key of the tunnel CA kept off the relay servers (7.7)",
+    "notifications of households (7.7, 7.9)",
+    "the reason given for a block (7.6)",
+    "the operator's own monitoring of Certificate Transparency (7.4)",
+    "the refusal of an order validated with HTTP-01 and of an order for a standard name while no account is reported for it (6.3)"
+  ],
+  "conforms": true
+}

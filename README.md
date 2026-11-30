@@ -22,7 +22,8 @@ only explains it and serves its published files.
 | `scripts/languages.ts` | Validates the language packs, generates the language list and the Paraglide messages |
 | `scripts/import-spec.ts` | Imports the release in `spec.lock.json`: checks the tag commit and every file against the specification's `conformance/manifest.json`, places each schema under its `$id` URL |
 | `status.lock.json` | The releases and conformance reports `/status/` shows, each report pinned by its SHA-256; rules in `status.lock.schema.json`, how to add an entry in `CONTRIBUTING.md` |
-| `scripts/import-status.ts` | Downloads every pinned report, checks its SHA-256 and contents, writes the data of `/status/` and `/status.json` |
+| `reports/` | Every conformance report `status.lock.json` pins (`<sha256>.json`) with its attestations (`<sha256>.jsonl`); the build reads only these, `scripts/status-update.ts --store` fills it |
+| `scripts/import-status.ts` | Reads every pinned report from `reports/`, checks its SHA-256 and contents, writes the data of `/status/` and `/status.json` |
 | `scripts/sitemap.ts` | Writes `build/sitemap.xml` and `build/llms.txt` from the built pages (canonical, hreflang, noindex as the HTML states them) |
 | `scripts/check-build.ts` | Checks `build/` after every build: schemas byte-equal, every language and identifier page present, `version.json`, no external resources, no inline styles or scripts (JSON-LD only), no forms; per page one description and, unless noindex, title, canonical and Open Graph |
 | `scripts/og-images.ts` | Renders the share images `static/og/<tag>.png` (`pnpm og`, rerun after changing the home title) |

@@ -1,18 +1,20 @@
 // Reads status.lock.json (the releases and conformance reports /status/ shows, pinned by
-// SHA-256 and changed only through pull requests), downloads every report (cached in
-// .spec-cache/status/ by its SHA-256) and checks it against the lock file and the
-// specification versions scripts/import-spec.ts and scripts/import-relay.ts imported.
+// SHA-256 and changed only through pull requests), reads every report from reports/ of this
+// repository (no download: a deleted release elsewhere stops no build) and checks it against
+// the lock file and the specification versions scripts/import-spec.ts and
+// scripts/import-relay.ts imported. reports/ must hold exactly the pinned reports and their
+// attestations (scripts/lib/reports.ts).
 // Writes src/lib/generated/status.ts for the pages and .generated/status.json, which the
 // site serves as /status.json. Any contradiction fails the build.
 // Run with: node scripts/import-status.ts
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { downloadReport } from './lib/download.ts';
+import { checkStore, readStoredReport, REPORTS_DIR } from './lib/reports.ts';
 import { sha256 } from './lib/spec.ts';
 import { buildStatus, manifestIndex, parseLock } from './lib/status.ts';
 
 const ROOT = new URL('..', import.meta.url).pathname;
-const CACHE = join(ROOT, '.spec-cache', 'status');
+const STORE = join(ROOT, REPORTS_DIR);
 const OUT_TS = join(ROOT, 'src', 'lib', 'generated', 'status.ts');
 const OUT_JSON = join(ROOT, '.generated', 'status.json');
 
@@ -37,12 +39,12 @@ function latestRelease(lockFile: string): string {
 	return latest;
 }
 
-async function main(): Promise<void> {
+function main(): void {
 	const entries = parseLock(readJson('status.lock.json'));
-	const reports = new Map<string, Buffer>();
-	for (const report of entries.flatMap((e) => e.release.reports)) {
-		reports.set(report.url, await downloadReport(report.url, report.sha256, { cacheDir: CACHE }));
-	}
+	const pinned = entries.flatMap((e) => e.release.reports);
+	const problems = checkStore(STORE, new Set(pinned.map((r) => r.sha256)));
+	if (problems.length > 0) throw new Error(`${REPORTS_DIR}/ does not match status.lock.json (node scripts/status-update.ts --store fills it):\n${problems.join('\n')}`);
+	const reports = new Map(pinned.map((r) => [r.url, readStoredReport(STORE, r.sha256)] as const));
 	const relay = readJson('.generated/relay.json') as { requires?: unknown };
 	if (typeof relay.requires !== 'string') throw new Error('.generated/relay.json: requires is missing (run scripts/import-relay.ts first)');
 	const status = buildStatus(entries, {
@@ -68,4 +70,4 @@ async function main(): Promise<void> {
 	}
 }
 
-await main();
+main();

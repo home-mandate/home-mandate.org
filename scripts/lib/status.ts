@@ -1,5 +1,5 @@
 // Pure part of scripts/import-status.ts: reads status.lock.json and turns it, with the
-// downloaded reports and the imported specification versions, into the data of /status/.
+// stored reports (reports/) and the imported specification versions, into the data of /status/.
 // Every contradiction throws; the build fails rather than shows a value nothing backs.
 import type { ClassState, ImplementationStatus, Kind, Plain, SpecificationStatus, Status } from '../../src/lib/status/types.ts';
 import {
@@ -213,7 +213,7 @@ export function parseLock(json: unknown): LockEntry[] {
 
 /** What import-status.ts reads besides the lock file. */
 export interface StatusInputs {
-	/** The downloaded bytes of every report, by URL. */
+	/** The bytes of every report (from reports/), by URL. */
 	reports: ReadonlyMap<string, Buffer>;
 	/** SHA-256 of conformance/manifest.json → tag, for every imported version of the core specification. */
 	specManifests: ReadonlyMap<string, string>;

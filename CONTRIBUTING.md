@@ -38,8 +38,16 @@ that adds an entry to [`status.lock.json`](status.lock.json) (schema:
    so that `gh attestation verify <report> --repo <owner>/<repo>` passes.
 3. Add the entry: `role: "implementation"`, `kind` (`guardian` or `library`), the classes
    you claim, the release with its commit, date and the SHA-256 of every report.
+4. Run `node scripts/status-update.ts --store`. It downloads every report your entry pins
+   with its attestations, checks both and stores them in [`reports/`](reports/) as
+   `<sha256>.json` and `<sha256>.jsonl`. Commit these files with the entry.
 
-The build downloads every report and fails if it does not match the pinned SHA-256, lies
-anywhere but under your own release, ran the cases of no published specification version
-or does not pass a class you claim. After the merge, a daily workflow opens pull requests
-for your newer releases.
+The report and its attestations are kept in this repository unchanged and published with
+it; this project claims no licence on them. The build reads only `reports/`, so a
+release that is deleted later stops no deploy: the entry keeps showing the result of its
+report until a pull request removes it.
+
+The build fails if a report does not match the pinned SHA-256, lies anywhere but under
+your own release, ran the cases of no published specification version or does not pass a
+class you claim. CI checks every stored report against its stored attestation. After the
+merge, a daily workflow opens pull requests for your newer releases, with their reports.
