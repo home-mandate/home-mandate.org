@@ -22,12 +22,15 @@
 
 	const pages = $derived([
 		{ path: '/', title: m.notfound_home(), text: m.site_description() },
+		{ path: '/standard/', title: m.nav_standard(), text: m.standard_lead() },
+		{ path: '/implementations/', title: m.nav_implementations(), text: m.impls_lead() },
+		{ path: '/playground/', title: m.nav_playground(), text: '' },
+		{ path: '/status/', title: m.nav_status(), text: m.status_lead() },
 		{ path: '/why/', title: t('why_title'), text: t('why_intro') },
 		{ path: '/everyday/', title: t('everyday_title'), text: t('everyday_intro') },
-		{ path: '/how-it-works/', title: m.nav_how(), text: '' },
-		{ path: '/playground/', title: m.nav_playground(), text: '' },
-		{ path: '/implement/', title: m.nav_implement(), text: '' },
-		{ path: '/spec/v0/', title: m.notfound_spec(), text: m.nav_spec() },
+		{ path: '/how-it-works/', title: t('how_title'), text: '' },
+		{ path: '/implement/', title: t('implement_title'), text: '' },
+		{ path: '/spec/v0/', title: m.notfound_spec(), text: '' },
 		{ path: '/faq/', title: t('faq_title'), text: `${t('faq_intro')} ${textsOf(faq.blocks)}` },
 		{ path: '/glossary/', title: t('glossary_title'), text: `${t('glossary_intro')} ${textsOf(glossary.blocks)}` },
 		{ path: '/security/', title: t('security_title'), text: t('security_intro') },
@@ -37,7 +40,7 @@
 		{ path: '/privacy/', title: m.footer_privacy(), text: '' },
 		{ path: '/imprint/', title: m.footer_imprint(), text: '' }
 	]);
-	const quick = $derived(pages.filter((p) => ['/', '/how-it-works/', '/playground/', '/spec/v0/'].includes(p.path)));
+	const quick = $derived(pages.filter((p) => ['/', '/standard/', '/implementations/', '/playground/', '/status/'].includes(p.path)));
 </script>
 
 <PageMeta title="{m.notfound_title()} – {m.site_name()}" noindex />

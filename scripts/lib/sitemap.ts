@@ -99,9 +99,38 @@ const shortTitle = (title: string, site: Site): string => {
 	return title.endsWith(suffix) ? title.slice(0, -suffix.length) : title;
 };
 
+/**
+ * The order of llms.txt and llms-full.txt: the sections first, then the pages that
+ * explain, then those for implementers; everything else (identifiers, changelogs,
+ * legal pages) under "Optional", which llmstxt.org lets a reader skip.
+ */
+export const LLMS_GROUPS: { title: string; paths: string[] }[] = [
+	{ title: 'Start here', paths: ['/', '/standard/', '/implementations/', '/implementations/home-assistant/', '/playground/', '/status/'] },
+	{ title: 'Explained', paths: ['/why/', '/everyday/', '/how-it-works/', '/security/', '/faq/', '/glossary/'] },
+	{ title: 'For implementers', paths: ['/implement/', '/implement/relay/', '/spec/v0/', '/relay/v0/', '/relay/errors/'] }
+];
+const OPTIONAL = 'Optional';
+
+/** English indexable pages in the groups of LLMS_GROUPS, in their order; the rest last, by address. */
+function grouped<T extends PageInfo>(pages: T[], site: Site): { title: string; pages: (T & { canonical: string })[] }[] {
+	const all = english(pages, site);
+	const path = (p: { canonical: string }): string => p.canonical.slice(OWN_ORIGIN.length - 1);
+	const groups = LLMS_GROUPS.map((g) => ({ title: g.title, pages: g.paths.flatMap((wanted) => all.filter((p) => path(p) === wanted)) }));
+	const placed = new Set(LLMS_GROUPS.flatMap((g) => g.paths));
+	return [...groups, { title: OPTIONAL, pages: all.filter((p) => !placed.has(path(p))) }].filter((g) => g.pages.length > 0);
+}
+
 export function llmsTxt(pages: PageInfo[], site: Site): string {
-	const lines = english(pages, site).map((p) => `- [${shortTitle(p.title, site)}](${p.canonical})${p.description ? `: ${p.description}` : ''}`);
-	return `# ${site.name}\n\n> ${site.summary}\n\nThe full text of these pages: ${OWN_ORIGIN}llms-full.txt\n\n## Pages\n\n${lines.join('\n')}\n`;
+	const groups = grouped(pages, site).map(
+		(g) => `## ${g.title}\n\n${g.pages.map((p) => `- [${shortTitle(p.title, site)}](${p.canonical})${p.description ? `: ${p.description}` : ''}`).join('\n')}`
+	);
+	const others = site.languages.filter((l) => l !== 'en').map((l) => `${OWN_ORIGIN}${l}/`);
+	const intro = [
+		`The full text of these pages: ${OWN_ORIGIN}llms-full.txt`,
+		`Versions and conformance results as JSON: ${OWN_ORIGIN}status.json`,
+		...(others.length > 0 ? [`The same pages in other languages, under the same paths: ${others.join(', ')}`] : [])
+	];
+	return `# ${site.name}\n\n> ${site.summary}\n\n${intro.join('\n')}\n\n${groups.join('\n\n')}\n`;
 }
 
 const BLOCK = /<\/?(?:p|div|section|article|header|ul|ol|table|tr|pre|dl|dt|dd|details|summary|figure|blockquote|br)\b[^>]*>/gi;
@@ -115,10 +144,16 @@ export function pageText(html: string): string {
 	const main = /<main\b[^>]*>([\s\S]*)<\/main>/i.exec(html)?.[1];
 	if (main === undefined) return '';
 	const text = main
+		.replace(/<!--[\s\S]*?-->/g, '')
 		.replace(/<(script|style|svg|nav|button|template)\b[\s\S]*?<\/\1>/gi, '')
 		.replace(/<span class="[^"]*\bvisually-hidden\b[^"]*">[\s\S]*?<\/span>/gi, '')
 		.replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level: string, inner: string) => `\n\n${'#'.repeat(Number(level))} ${inner}\n\n`)
 		.replace(/<li\b[^>]*>/gi, '\n- ')
+		// Cells of a row and inline elements next to each other stay apart.
+		.replace(/<\/t([dh])>\s*<t([dh])\b/gi, ' | <t$2')
+		.replace(/<\/tr>\s*<tr\b[^>]*>/gi, '\n')
+		.replace(/<\/(span|a|strong|em|code|time)>(?=<)/gi, '</$1> ')
+		.replace(/(?<=[^\s>])<span\b/gi, ' <span')
 		.replace(BLOCK, '\n')
 		.replace(/<[^>]+>/g, '');
 	return decode(text)
@@ -129,10 +164,11 @@ export function pageText(html: string): string {
 		.trim();
 }
 
-/** llms-full.txt: the text of every English indexable page, one after the other. */
+/** llms-full.txt: the text of every English indexable page, in the order of llms.txt. */
 export function llmsFullTxt(pages: { info: PageInfo; text: string }[], site: Site): string {
 	const withText = pages.map((p) => ({ ...p.info, text: p.text }));
-	const sections = english(withText, site)
+	const sections = grouped(withText, site)
+		.flatMap((g) => g.pages)
 		.filter((p) => p.text !== '')
 		.map((p) => `---\n\nSource: ${p.canonical}\n\n${p.text}\n`);
 	return `# ${site.name}\n\n> ${site.summary}\n\n${sections.join('\n')}`;

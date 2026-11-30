@@ -14,7 +14,7 @@ const IDENTIFIER_PAGES = ['mandate/v0', 'audit/v0', 'audit/v1', 'audit-checkpoin
 // The contact form and the pages the contact service redirects to (303).
 const CONTACT_PAGES = ['contact', 'contact/sent', 'contact/failed', 'contact/limit', 'contact/invalid'];
 // The pages of the four sections the navigation leads to.
-const AREA_PAGES = ['standard', 'status'];
+const AREA_PAGES = ['standard', 'implementations', 'implementations/home-assistant', 'playground', 'status'];
 
 const problems: string[] = [];
 const need = (path: string): void => {
