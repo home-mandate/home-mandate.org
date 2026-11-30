@@ -6,13 +6,15 @@
 # Job "check" reads data of other repositories and has no write permission and no secret:
 # it runs only node and gh from the runner (no pnpm install), finds the newest stable release
 # of every repository by version number, checks it against the rules of status.lock.json,
-# downloads every report and checks its attestation (gh attestation verify: a workflow of that
-# repository at that tag, on a GitHub-hosted runner). It hands the new lock files, a summary
-# and the commit it started from on as an artifact. A repository that fails is reported and
+# downloads every report with its attestations and checks them (gh attestation verify: a
+# workflow of that repository at that tag, on a GitHub-hosted runner). It hands the new lock
+# files, the new reports with their attestations (reports/), the stored files no longer
+# pinned (removed), a summary and the commit it started from on as an artifact. A repository that fails is reported and
 # skipped; the others still get their pull request, and the run stays red.
 #
 # Job "pull-request" runs only if something changed. It checks the artifact again (only the
-# lock files, a summary and the base commit; status.lock.json valid), stops if main moved since
+# lock files, pinned and attested reports, removals of stored files no longer pinned, a summary
+# and the base commit; status.lock.json valid), stops if main moved since
 # the check (the next run starts from the new main) and writes one commit through the Git
 # data API with a token of the GitHub App "status update" (contents and pull requests of this
 # repository only, from the environment "status-update"). A token of an app, unlike
@@ -112,11 +114,25 @@ jobs:
           fi
           base_tree="$(gh api "repos/${REPO}/git/commits/${base}" --jq .tree.sha)"
           entries="[]"
+          add() {
+            # base64, so the bytes of a report reach the repository unchanged.
+            blob="$(base64 -w0 < "${DIR}/$1" | jq -Rs '{content: ., encoding: "base64"}' | gh api "repos/${REPO}/git/blobs" --input - --jq .sha)"
+            entries="$(jq -c --arg path "$1" --arg sha "$blob" '. + [{path: $path, mode: "100644", type: "blob", sha: $sha}]' <<< "$entries")"
+          }
           for file in status.lock.json spec.lock.json relay.lock.json; do
-            [ -f "${DIR}/${file}" ] || continue
-            blob="$(jq -Rs '{content: ., encoding: "utf-8"}' < "${DIR}/${file}" | gh api "repos/${REPO}/git/blobs" --input - --jq .sha)"
-            entries="$(jq -c --arg path "$file" --arg sha "$blob" '. + [{path: $path, mode: "100644", type: "blob", sha: $sha}]' <<< "$entries")"
+            if [ -f "${DIR}/${file}" ]; then add "$file"; fi
           done
+          for path in "${DIR}"/reports/*; do
+            if [ -f "$path" ]; then add "reports/$(basename "$path")"; fi
+          done
+          # Stored reports no longer pinned leave the tree (checked by --check above).
+          if [ -f "${DIR}/removed" ]; then
+            while IFS= read -r path; do
+              if [ -n "$path" ]; then
+                entries="$(jq -c --arg path "$path" '. + [{path: $path, mode: "100644", type: "blob", sha: null}]' <<< "$entries")"
+              fi
+            done < "${DIR}/removed"
+          fi
           tree="$(jq -n --arg base "$base_tree" --argjson tree "$entries" '{base_tree: $base, tree: $tree}' | gh api "repos/${REPO}/git/trees" --input - --jq .sha)"
           commit="$(jq -n --arg tree "$tree" --arg parent "$base" '{message: "chore: pin new releases for /status/", tree: $tree, parents: [$parent]}' | gh api "repos/${REPO}/git/commits" --input - --jq .sha)"
           if gh api "repos/${REPO}/git/ref/heads/${BRANCH}" --silent 2>/dev/null; then

@@ -1,9 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { readFileSync } from 'node:fs';
 import { render } from 'svelte/server';
-import { afterEach, describe, expect, it } from 'vitest';
-import { downloadReport } from '../scripts/lib/download.ts';
+import { describe, expect, it } from 'vitest';
+import { fetchLimited } from '../scripts/lib/download.ts';
 import { sha256 } from '../scripts/lib/spec.ts';
 import { buildStatus, manifestIndex, parseLock, type StatusInputs } from '../scripts/lib/status.ts';
 import SpecStatusCard from '../src/lib/components/status/SpecStatusCard.svelte';
@@ -267,48 +265,26 @@ describe('manifestIndex', () => {
 	});
 });
 
-describe('downloadReport', () => {
-	let dir = '';
-	afterEach(() => {
-		if (dir) rmSync(dir, { recursive: true, force: true });
-		dir = '';
-	});
+describe('fetchLimited', () => {
 	const data = Buffer.from('{"report":true}');
-	const pinned = sha256(data);
 	const url = 'https://github.com/o/r/releases/download/v1.0.0/conformance-report.json';
 	const respond = (body: Buffer | string, init: ResponseInit = {}) => (async () => new Response(body.toString(), init)) as typeof fetch;
-	const temp = (): string => (dir = mkdtempSync(join(tmpdir(), 'status-')));
 
-	it('downloads, checks and caches the pinned bytes', async () => {
-		const cacheDir = temp();
-		expect(await downloadReport(url, pinned, { cacheDir, fetch: respond(data) })).toEqual(data);
-		const offline = (async () => {
-			throw new Error('no network');
-		}) as typeof fetch;
-		expect(await downloadReport(url, pinned, { cacheDir, fetch: offline })).toEqual(data);
+	it('returns the bytes of an https URL', async () => {
+		expect(await fetchLimited(url, { fetch: respond(data) })).toEqual(data);
 	});
-	it('downloads again when the cached file was changed', async () => {
-		const cacheDir = temp();
-		writeFileSync(join(cacheDir, `${pinned}.json`), 'changed');
-		expect(await downloadReport(url, pinned, { cacheDir, fetch: respond(data) })).toEqual(data);
+	it('refuses http', async () => {
+		await expect(fetchLimited(url.replace('https:', 'http:'))).rejects.toThrow(/not https/);
 	});
-	it('refuses http, a bad digest and a mismatch', async () => {
-		const cacheDir = temp();
-		await expect(downloadReport(url.replace('https:', 'http:'), pinned, { cacheDir })).rejects.toThrow(/not https/);
-		await expect(downloadReport(url, 'XYZ', { cacheDir })).rejects.toThrow(/64 hex/);
-		await expect(downloadReport(url, pinned, { cacheDir, fetch: respond('other') })).rejects.toThrow(/SHA-256 is/);
-	});
-	it('reports HTTP errors and a time-out', async () => {
-		const cacheDir = temp();
-		await expect(downloadReport(url, pinned, { cacheDir, fetch: respond('', { status: 404 }) })).rejects.toThrow(/HTTP 404/);
+	it('reports HTTP errors and a time-out, with the URL', async () => {
+		await expect(fetchLimited(url, { fetch: respond('', { status: 404 }) })).rejects.toThrow(`${url}: HTTP 404`);
 		const hang = ((_: unknown, init?: RequestInit) =>
 			new Promise((_resolve, reject) => {
 				init?.signal?.addEventListener('abort', () => reject(init.signal?.reason));
 			})) as typeof fetch;
-		await expect(downloadReport(url, pinned, { cacheDir, fetch: hang, timeoutMs: 20 })).rejects.toThrow(/timed out/);
+		await expect(fetchLimited(url, { fetch: hang, timeoutMs: 20 })).rejects.toThrow(/timed out/);
 	});
 	it('stops reading a response without content-length at the limit', async () => {
-		const cacheDir = temp();
 		let sent = 0;
 		const stream = new ReadableStream<Uint8Array>({
 			pull(controller) {
@@ -317,16 +293,16 @@ describe('downloadReport', () => {
 			}
 		});
 		const endless = (async () => new Response(stream)) as typeof fetch;
-		await expect(downloadReport(url, pinned, { cacheDir, fetch: endless, maxBytes: 20 })).rejects.toThrow(/larger than 20/);
+		await expect(fetchLimited(url, { fetch: endless, maxBytes: 20 })).rejects.toThrow(/larger than 20/);
 		expect(sent).toBeLessThan(10);
 	});
 	it('refuses more bytes than the limit, by header and by content', async () => {
-		const cacheDir = temp();
 		const announced = respond(data, { headers: { 'content-length': '999' } });
-		await expect(downloadReport(url, pinned, { cacheDir, fetch: announced, maxBytes: 10 })).rejects.toThrow(/larger than 10/);
-		await expect(downloadReport(url, pinned, { cacheDir, fetch: respond(data), maxBytes: 10 })).rejects.toThrow(/larger than 10/);
+		await expect(fetchLimited(url, { fetch: announced, maxBytes: 10 })).rejects.toThrow(/larger than 10/);
+		await expect(fetchLimited(url, { fetch: respond(data), maxBytes: 10 })).rejects.toThrow(/larger than 10/);
 	});
 });
+
 
 describe('what /status/ shows', () => {
 	it('starts the table with the reference and marks classes that do not apply', () => {

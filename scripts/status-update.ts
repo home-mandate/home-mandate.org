@@ -3,26 +3,36 @@
 //   node scripts/status-update.ts <out-dir>
 //     For every repository in status.lock.json: finds its newest stable release with the
 //     GitHub API (GH_TOKEN, read only). For a newer release it resolves the tag to its
-//     commit, downloads every conformance-report*.json, checks its attestation (made by
-//     a workflow of that repository at that tag, on a GitHub-hosted runner) and writes the
-//     new status.lock.json - and, for a new release of a specification, spec.lock.json or
-//     relay.lock.json - into <out-dir>, with summary.md for the pull request and base (the
-//     commit the run started from). A repository that fails is reported and skipped; the
-//     others are still updated. Writes changed=true|false and failed=true|false to
-//     $GITHUB_OUTPUT and exits 1 if a repository failed.
+//     commit, downloads every conformance-report*.json and its attestations, checks them
+//     (made by a workflow of that repository at that tag, on a GitHub-hosted runner) and
+//     writes the new status.lock.json - and, for a new release of a specification,
+//     spec.lock.json or relay.lock.json - into <out-dir>, the new reports with their
+//     attestations into <out-dir>/reports/, the stored files no longer pinned into
+//     <out-dir>/removed, summary.md for the pull request and base (the commit the run started
+//     from). A repository that fails is reported and skipped; the others are still updated.
+//     Writes changed=true|false and failed=true|false to $GITHUB_OUTPUT and exits 1 if a
+//     repository failed.
 //
 //   node scripts/status-update.ts --attest
-//     Checks every report pinned in status.lock.json: same SHA-256 and an attestation of
-//     its own repository at its tag. Run by ci.yml, so an entry added by hand is checked too.
+//     Checks every report pinned in status.lock.json from reports/: the pinned SHA-256 and
+//     its stored attestation (its own repository, its tag, a GitHub-hosted runner). Offline
+//     except for the sigstore trust root, so a deleted release elsewhere fails no CI run.
+//
+//   node scripts/status-update.ts --store
+//     Fills reports/ for status.lock.json: downloads every pinned report that is not stored
+//     yet with its attestations, checks both and stores them. For entries added by hand.
 //
 //   node scripts/status-update.ts --check <dir>
-//     Checks what the first step wrote before it is committed: only those files, and
-//     status.lock.json passes the same checks as in the build.
+//     Checks what the first step wrote before it is committed: only those files, status.lock.json
+//     passes the same checks as in the build, the new reports are pinned and attested, and
+//     only stored files that are no longer pinned are removed.
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fetchLimited } from './lib/download.ts';
+import { checkAdded, checkRemoved, checkStore, MAX_BUNDLE_BYTES, obsoleteFiles, readStoredBundle, readStoredReport, REPORTS_DIR } from './lib/reports.ts';
+import { checkDigest } from './lib/conformance.ts';
 import { sha256 } from './lib/spec.ts';
 import { parseLock, type LockEntry } from './lib/status.ts';
 import { appendVersion, isNewer, newestRelease, readRelease, reportSummary, updatedEntry } from './lib/status-update.ts';
@@ -31,7 +41,8 @@ const ROOT = new URL('..', import.meta.url).pathname;
 const API = 'https://api.github.com';
 const TIMEOUT_MS = 30_000;
 /** The only files the update may hand on. */
-const FILES = ['status.lock.json', 'spec.lock.json', 'relay.lock.json', 'summary.md', 'base'];
+const FILES = ['status.lock.json', 'spec.lock.json', 'relay.lock.json', 'summary.md', 'base', REPORTS_DIR, 'removed'];
+const STORE = join(ROOT, REPORTS_DIR);
 const LOCK_OF = { rulebook: 'spec.lock.json', 'access-service': 'relay.lock.json' } as const;
 const SHA1 = /^[0-9a-f]{40}$/;
 
@@ -50,11 +61,43 @@ async function commitOf(repository: string, tag: string): Promise<string> {
 	return (await (await api(`/repos/${repository}/commits/${tag}`, 'application/vnd.github.sha')).text()).trim();
 }
 
-/** gh checks that a workflow of the repository built the file from the tag, on a GitHub-hosted runner. */
-function verifyAttestation(file: string, repository: string, tag: string): void {
-	execFileSync('gh', ['attestation', 'verify', file, '--repo', repository, '--source-ref', `refs/tags/${tag}`, '--deny-self-hosted-runners'], {
+/**
+ * gh checks, against the stored attestations, that a workflow of the repository built the
+ * file from the tag, on a GitHub-hosted runner. No GitHub API call: only the sigstore trust root.
+ */
+function verifyAttestation(file: string, bundle: string, repository: string, tag: string): void {
+	execFileSync('gh', ['attestation', 'verify', file, '--bundle', bundle, '--repo', repository, '--source-ref', `refs/tags/${tag}`, '--deny-self-hosted-runners'], {
 		stdio: ['ignore', 'ignore', 'inherit']
 	});
+}
+
+/** The attestations of a downloaded file, as gh attestation download writes them (one bundle per line). */
+function downloadBundle(file: string, repository: string): Buffer {
+	const dir = mkdtempSync(join(tmpdir(), 'status-bundle-'));
+	execFileSync('gh', ['attestation', 'download', file, '--repo', repository], { cwd: dir, stdio: ['ignore', 'ignore', 'inherit'] });
+	const [name, ...more] = readdirSync(dir).filter((n) => n.endsWith('.jsonl'));
+	if (name === undefined || more.length > 0) throw new Error(`${repository}: gh attestation download wrote no single bundle`);
+	const data = readFileSync(join(dir, name));
+	if (data.length > MAX_BUNDLE_BYTES) throw new Error(`${repository}: the attestations of ${file} are larger than ${MAX_BUNDLE_BYTES} bytes`);
+	return data;
+}
+
+/** Downloads a report and its attestations, checks both and writes them to dir as <sha256>.json(l). */
+async function fetchAttested(url: string, repository: string, tag: string, dir: string, pinned?: string): Promise<{ digest: string; data: Buffer }> {
+	const data = await fetchLimited(url);
+	const digest = sha256(data);
+	if (pinned !== undefined) {
+		const mismatch = checkDigest(data, pinned);
+		if (mismatch !== undefined) throw new Error(`${url}: ${mismatch}`);
+	}
+	mkdirSync(dir, { recursive: true });
+	const report = join(dir, `${digest}.json`);
+	writeFileSync(report, data);
+	const bundle = join(dir, `${digest}.jsonl`);
+	writeFileSync(bundle, downloadBundle(report, repository));
+	readStoredBundle(dir, digest);
+	verifyAttestation(report, bundle, repository, tag);
+	return { digest, data };
 }
 
 interface Update {
@@ -62,7 +105,7 @@ interface Update {
 	summary: string[];
 }
 
-async function update(entry: LockEntry, raw: Record<string, unknown>, cache: string, locks: Map<string, string>): Promise<Update | undefined> {
+async function update(entry: LockEntry, raw: Record<string, unknown>, store: string, locks: Map<string, string>): Promise<Update | undefined> {
 	const releases = (await (await api(`/repos/${entry.repository}/releases?per_page=30`)).json()) as unknown;
 	const release = readRelease(entry.repository, newestRelease(entry.repository, releases));
 	if (!isNewer(entry, release)) return undefined;
@@ -70,11 +113,7 @@ async function update(entry: LockEntry, raw: Record<string, unknown>, cache: str
 	const digests = new Map<string, string>();
 	const summary = [`- ${entry.repository}: ${entry.release.tag} → ${release.tag} (commit \`${commit}\`)`];
 	for (const { file, url } of release.files) {
-		const data = await fetchLimited(url);
-		const digest = sha256(data);
-		const path = join(cache, `${digest}.json`);
-		writeFileSync(path, data);
-		verifyAttestation(path, entry.repository, release.tag);
+		const { digest, data } = await fetchAttested(url, entry.repository, release.tag, store);
 		digests.set(url, digest);
 		summary.push(...reportSummary(entry, file, digest, data));
 	}
@@ -97,14 +136,15 @@ async function run(out: string): Promise<void> {
 	const entries = parseLock(lock);
 	const locks = new Map<string, string>(Object.values(LOCK_OF).map((name) => [name, readFileSync(join(ROOT, name), 'utf8')]));
 	const before = new Map(locks);
-	const cache = mkdtempSync(join(tmpdir(), 'status-update-'));
+	// New reports are written here first; only those of repositories that updated are handed on.
+	const fetched = mkdtempSync(join(tmpdir(), 'status-update-'));
 	const summary: string[] = [];
 	const failures: string[] = [];
 	const repositories: Record<string, unknown>[] = [];
 	for (const [i, entry] of entries.entries()) {
 		const raw = lock.repositories[i] as Record<string, unknown>;
 		try {
-			const next = await update(entry, raw, cache, locks);
+			const next = await update(entry, raw, fetched, locks);
 			repositories.push(next?.entry ?? raw);
 			if (next !== undefined) summary.push(...next.summary);
 		} catch (error) {
@@ -115,15 +155,22 @@ async function run(out: string): Promise<void> {
 	const changed = summary.length > 0;
 	if (changed) {
 		const updated = { ...lock, repositories };
-		parseLock(updated);
-		mkdirSync(out, { recursive: true });
+		const pinned = new Set(parseLock(updated).flatMap((e) => e.release.reports.map((r) => r.sha256)));
+		const pinnedBefore = entries.flatMap((e) => e.release.reports.map((r) => r.sha256));
+		mkdirSync(join(out, REPORTS_DIR), { recursive: true });
+		for (const digest of pinned) {
+			if (pinnedBefore.includes(digest)) continue;
+			for (const extension of ['json', 'jsonl']) writeFileSync(join(out, REPORTS_DIR, `${digest}.${extension}`), readFileSync(join(fetched, `${digest}.${extension}`)));
+		}
+		const removed = obsoleteFiles(pinnedBefore, pinned);
+		if (removed.length > 0) writeFileSync(join(out, 'removed'), `${removed.join('\n')}\n`);
 		writeFileSync(join(out, 'status.lock.json'), `${JSON.stringify(updated, null, '\t')}\n`);
 		for (const [name, text] of locks) if (text !== before.get(name)) writeFileSync(join(out, name), text);
 		writeFileSync(join(out, 'base'), `${base}\n`);
 		const skipped = failures.length > 0 ? `\nNot updated (see the run):\n\n${failures.map((f) => f.split(':')[0]).join('\n')}\n` : '';
 		writeFileSync(
 			join(out, 'summary.md'),
-			`New releases for /status/:\n\n${summary.join('\n')}\n${skipped}\nEvery report was downloaded, its SHA-256 pinned and its attestation checked (gh attestation verify: built by a workflow of its repository at the tag, on a GitHub-hosted runner). CI builds the site with the new lock file.\n`
+			`New releases for /status/:\n\n${summary.join('\n')}\n${skipped}\nEvery report was downloaded, its SHA-256 pinned and its attestation checked (gh attestation verify: built by a workflow of its repository at the tag, on a GitHub-hosted runner); report and attestations are stored in reports/, those no longer pinned are removed. CI builds the site with the new lock file.\n`
 		);
 	}
 	output({ changed: String(changed), failed: String(failures.length > 0) });
@@ -134,20 +181,41 @@ async function run(out: string): Promise<void> {
 	}
 }
 
-/** Every report pinned in status.lock.json: the pinned bytes, attested by its own repository at its tag. */
-async function attest(): Promise<void> {
-	const entries = parseLock(JSON.parse(readFileSync(join(ROOT, 'status.lock.json'), 'utf8')));
-	const cache = mkdtempSync(join(tmpdir(), 'status-attest-'));
+function pinnedEntries(): LockEntry[] {
+	return parseLock(JSON.parse(readFileSync(join(ROOT, 'status.lock.json'), 'utf8')));
+}
+
+function storeProblems(entries: LockEntry[]): string[] {
+	return checkStore(STORE, new Set(entries.flatMap((e) => e.release.reports.map((r) => r.sha256))));
+}
+
+/** Every report pinned in status.lock.json, from reports/: the pinned bytes, attested by its own repository at its tag. */
+function attest(): void {
+	const entries = pinnedEntries();
+	const problems = storeProblems(entries);
+	if (problems.length > 0) throw new Error(`${REPORTS_DIR}/ does not match status.lock.json:\n${problems.join('\n')}`);
 	for (const entry of entries) {
 		for (const report of entry.release.reports) {
-			const data = await fetchLimited(report.url);
-			if (sha256(data) !== report.sha256) throw new Error(`${report.url}: SHA-256 is ${sha256(data)}, status.lock.json pins ${report.sha256}`);
-			const file = join(cache, `${report.sha256}.json`);
-			writeFileSync(file, data);
-			verifyAttestation(file, entry.repository, entry.release.tag);
+			readStoredReport(STORE, report.sha256);
+			readStoredBundle(STORE, report.sha256);
+			verifyAttestation(join(STORE, `${report.sha256}.json`), join(STORE, `${report.sha256}.jsonl`), entry.repository, entry.release.tag);
 			console.log(`attested: ${report.url}`);
 		}
 	}
+}
+
+/** Downloads, checks and stores every pinned report that reports/ does not hold yet. */
+async function store(): Promise<void> {
+	const entries = pinnedEntries();
+	for (const entry of entries) {
+		for (const report of entry.release.reports) {
+			if (existsSync(join(STORE, `${report.sha256}.json`)) && existsSync(join(STORE, `${report.sha256}.jsonl`))) continue;
+			await fetchAttested(report.url, entry.repository, entry.release.tag, STORE, report.sha256);
+			console.log(`stored: ${report.url}`);
+		}
+	}
+	const problems = storeProblems(entries);
+	if (problems.length > 0) throw new Error(`${REPORTS_DIR}/ does not match status.lock.json:\n${problems.join('\n')}`);
 }
 
 function check(dir: string): void {
@@ -155,7 +223,16 @@ function check(dir: string): void {
 	for (const file of files) if (!FILES.includes(file)) throw new Error(`${dir}: unexpected file ${file}`);
 	for (const file of ['status.lock.json', 'base', 'summary.md']) if (!files.includes(file)) throw new Error(`${dir}: ${file} is missing`);
 	if (!SHA1.test(readFileSync(join(dir, 'base'), 'utf8').trim())) throw new Error(`${dir}/base: not a commit`);
-	parseLock(JSON.parse(readFileSync(join(dir, 'status.lock.json'), 'utf8')));
+	const entries = parseLock(JSON.parse(readFileSync(join(dir, 'status.lock.json'), 'utf8')));
+	const pinned = new Set(entries.flatMap((e) => e.release.reports.map((r) => r.sha256)));
+	const removed = files.includes('removed') ? readFileSync(join(dir, 'removed'), 'utf8').split('\n').filter((line) => line !== '') : [];
+	const existing = new Set((existsSync(STORE) ? readdirSync(STORE) : []).map((name) => `${REPORTS_DIR}/${name}`));
+	const problems = [...checkAdded(join(dir, REPORTS_DIR), pinned), ...checkRemoved(removed, existing, pinned)];
+	// After the commit, reports/ holds exactly the pinned reports with their attestations.
+	const after = new Set([...existing].filter((path) => !removed.includes(path)));
+	for (const name of existsSync(join(dir, REPORTS_DIR)) ? readdirSync(join(dir, REPORTS_DIR)) : []) after.add(`${REPORTS_DIR}/${name}`);
+	for (const digest of pinned) for (const extension of ['json', 'jsonl']) if (!after.has(`${REPORTS_DIR}/${digest}.${extension}`)) problems.push(`${REPORTS_DIR}/${digest}.${extension} would be missing`);
+	if (problems.length > 0) throw new Error(`${dir}:\n${problems.join('\n')}`);
 	for (const name of Object.values(LOCK_OF)) {
 		if (!existsSync(join(dir, name))) continue;
 		const current = JSON.parse(readFileSync(join(ROOT, name), 'utf8')) as { repository: string; versions: unknown[] };
@@ -169,7 +246,8 @@ function check(dir: string): void {
 }
 
 const [mode, dir] = process.argv.slice(2);
-if (mode === '--attest') await attest();
+if (mode === '--attest') attest();
+else if (mode === '--store') await store();
 else if (mode === '--check' && dir) check(dir);
 else if (mode && !mode.startsWith('-')) await run(mode);
-else throw new Error('usage: node scripts/status-update.ts <out-dir> | --check <dir> | --attest');
+else throw new Error('usage: node scripts/status-update.ts <out-dir> | --check <dir> | --attest | --store');
