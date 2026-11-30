@@ -35,3 +35,9 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
+      # Every report in status.lock.json is attested by its own repository, also for an
+      # entry added by hand (the build itself only checks the pinned SHA-256).
+      - name: Conformance reports are attested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/status-update.ts --attest
