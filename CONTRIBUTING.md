@@ -49,5 +49,5 @@ report until a pull request removes it.
 
 The build fails if a report does not match the pinned SHA-256, lies anywhere but under
 your own release, ran the cases of no published specification version or does not pass a
-class you claim. CI checks every stored report against its stored attestation. After the
+class you claim. CI checks every stored report against its stored attestation, once with the code of the pull request and once with the code of `main`, so a pull request cannot weaken the check that judges it; a change to that code takes effect for the pull requests after its merge. Change the checking code and the format of `status.lock.json` or `reports/` in separate pull requests. After the
 merge, a daily workflow opens pull requests for your newer releases, with their reports.

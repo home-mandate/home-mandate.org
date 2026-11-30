@@ -40,3 +40,30 @@ jobs:
       # the pinned SHA-256). No GitHub API call, so a deleted release elsewhere fails no run.
       - name: Conformance reports match their attestations
         run: node scripts/status-update.ts --attest
+      # The same check with the code of the default branch, on the data of this branch only
+      # (status.lock.json and reports/): a pull request cannot weaken the check that judges
+      # it. A change to the checking code takes effect for the pull requests after its merge.
+      - name: Check out the default branch as the trusted verifier
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: .verifier
+          persist-credentials: false
+      - name: Conformance reports pass the verifier of the default branch
+        run: |
+          set -euo pipefail
+          rm -rf .verifier/reports
+          if [ -d reports ]; then cp -R reports .verifier/reports; fi
+          cp status.lock.json .verifier/status.lock.json
+          node .verifier/scripts/status-update.ts --attest
+      # A pull request of status-update.yml may change only the lock files and reports/,
+      # judged by the code of the default branch.
+      - name: An update pull request changes only lock files and reports
+        if: github.ref == 'refs/heads/status/update'
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          git fetch --no-tags --depth=1 origin "+refs/heads/${DEFAULT_BRANCH}:refs/remotes/origin/${DEFAULT_BRANCH}"
+          git diff --name-only --no-renames "origin/${DEFAULT_BRANCH}" HEAD > "${RUNNER_TEMP}/changed-paths"
+          node .verifier/scripts/status-update.ts --paths "${RUNNER_TEMP}/changed-paths"
