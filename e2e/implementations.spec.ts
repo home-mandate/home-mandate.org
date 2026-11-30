@@ -41,7 +41,7 @@ for (const lang of LANGUAGES) {
 		test('the questions open without JavaScript, the first one is open', async ({ page }) => {
 			await page.goto(`${lang.prefix}/implementations/home-assistant/`);
 			const details = page.locator('section[aria-labelledby="ha-faq"] details');
-			await expect(details).toHaveCount(3);
+			await expect(details).toHaveCount(4);
 			await expect(details.first()).toHaveAttribute('open', '');
 			await expect(details.first().locator('summary')).toContainText(lang.faq);
 			await details.nth(1).locator('summary').click();

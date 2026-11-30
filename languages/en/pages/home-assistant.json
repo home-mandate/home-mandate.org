@@ -1,6 +1,6 @@
 {
 	"ha_meta_title": "Home-Mandate for Home Assistant: set limits for AI assistants",
-	"ha_meta_description": "The guardian for Home Assistant: every AI assistant gets a mandate, approvals come to your phone, an emergency stop halts them all. Installed in four steps.",
+	"ha_meta_description": "Limit what AI assistants may do in Home Assistant: per-assistant permissions for MCP agents such as Claude and ChatGPT, approval on your phone, emergency stop. Free and open source.",
 	"ha_eyebrow": "Section · Implementations",
 	"ha_title": "The guardian for Home Assistant",
 	"ha_lead": "Home-Mandate for Home Assistant is the first complete implementation of the standard. It stands between your AI assistants and your home and only lets through what you allow.",
@@ -68,6 +68,8 @@
 	"ha_faq_official_a": "No. Home-Mandate is an independent open-source project and uses Home Assistant’s official interfaces.",
 	"ha_faq_assist_q": "Does Assist still work afterwards?",
 	"ha_faq_assist_a": "Yes. The built-in voice assistant keeps working as before. Home-Mandate is the entrance for AI assistants that should not get a key to Home Assistant.",
+	"ha_faq_exposure_q": "Isn't the exposure setting in Home Assistant enough?",
+	"ha_faq_exposure_a": "Every assistant sees the same exposed devices – without limits, times or approval. Home-Mandate gives every assistant a mandate of its own.",
 	"ha_faq_wrong_q": "What if something goes wrong?",
 	"ha_faq_wrong_a": "An emergency stop halts every assistant at once. And since this is the first version: make a backup first."
 }

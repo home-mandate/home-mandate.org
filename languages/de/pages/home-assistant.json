@@ -1,6 +1,6 @@
 {
 	"ha_meta_title": "Home-Mandate für Home Assistant: KI-Assistenten Grenzen setzen",
-	"ha_meta_description": "Die Schutzinstanz für Home Assistant: Jeder KI-Assistent bekommt ein Mandat, Rückfragen kommen aufs Handy, ein Not-Aus stoppt alle. In vier Schritten installiert.",
+	"ha_meta_description": "Grenzen für KI-Assistenten in Home Assistant: Rechte je Assistent für MCP-Agenten wie Claude und ChatGPT, Rückfrage aufs Handy, Not-Aus. Kostenlos und Open Source.",
 	"ha_eyebrow": "Bereich · Umsetzungen",
 	"ha_title": "Die Schutzinstanz für Home Assistant",
 	"ha_lead": "Home-Mandate for Home Assistant ist die erste fertige Umsetzung des Standards. Sie steht zwischen deinen KI-Assistenten und deinem Zuhause und lässt nur durch, was du erlaubst.",
@@ -68,6 +68,8 @@
 	"ha_faq_official_a": "Nein. Home-Mandate ist ein unabhängiges Open-Source-Projekt und nutzt die offiziellen Schnittstellen von Home Assistant.",
 	"ha_faq_assist_q": "Funktioniert Assist danach noch?",
 	"ha_faq_assist_a": "Ja. Der eingebaute Sprachassistent läuft weiter wie bisher. Home-Mandate ist der Zugang für KI-Assistenten, die keinen Schlüssel zu Home Assistant bekommen sollen.",
+	"ha_faq_exposure_q": "Reicht die Freigabe in Home Assistant nicht?",
+	"ha_faq_exposure_a": "Alle Assistenten sehen dieselben freigegebenen Geräte – ohne Grenzen, Zeiten oder Rückfrage. Home-Mandate gibt jedem Assistenten sein eigenes Mandat.",
 	"ha_faq_wrong_q": "Was ist, wenn etwas schiefgeht?",
 	"ha_faq_wrong_a": "Ein Not-Aus stoppt alle Assistenten auf einmal. Und weil es die erste Version ist: Mach vorher ein Backup."
 }

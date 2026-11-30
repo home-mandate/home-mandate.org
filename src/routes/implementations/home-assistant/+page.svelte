@@ -44,6 +44,7 @@
 	const faq = [
 		{ q: m.ha_faq_official_q, a: m.ha_faq_official_a },
 		{ q: m.ha_faq_assist_q, a: m.ha_faq_assist_a },
+		{ q: m.ha_faq_exposure_q, a: m.ha_faq_exposure_a },
 		{ q: m.ha_faq_wrong_q, a: m.ha_faq_wrong_a }
 	];
 </script>
