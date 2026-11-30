@@ -3,10 +3,10 @@ import { expect, test, type Page } from '@playwright/test';
 import { createHash } from 'node:crypto';
 
 const LANGUAGES = [
-	{ tag: 'en', prefix: '', implement: 'Implement the Home-Mandate Specification', list: 'Implementations', all: 'All', library: 'Library', guard: 'Gateway', show: 'Show', overview: 'Who talks to whom', figure: 'Diagram: how agent, implementation, smart-home platform and human work together' },
-	{ tag: 'de', prefix: '/de', implement: 'Die Home-Mandate-Spezifikation implementieren', list: 'Implementierungen', all: 'Alle', library: 'Bibliothek', guard: 'Gateway', show: 'Zeigen', overview: 'Wer mit wem spricht', figure: 'Diagramm: wie Agent, Implementierung, Smart-Home-Plattform und Mensch zusammenspielen' }
+	{ tag: 'en', prefix: '', implement: 'Implement the Home-Mandate Specification', show: 'Show', overview: 'Who talks to whom', figure: 'Diagram: how agent, implementation, smart-home platform and human work together' },
+	{ tag: 'de', prefix: '/de', implement: 'Die Home-Mandate-Spezifikation implementieren', show: 'Zeigen', overview: 'Wer mit wem spricht', figure: 'Diagramm: wie Agent, Implementierung, Smart-Home-Plattform und Mensch zusammenspielen' }
 ];
-const PAGES = ['/implement/', '/implementations/'];
+const PAGES = ['/implement/'];
 
 function watch(page: Page): string[] {
 	const problems: string[] = [];
@@ -86,51 +86,11 @@ for (const lang of LANGUAGES) {
 			await expect(card.locator('.full')).toBeVisible();
 			await expect(card.locator('.full')).toHaveText(/^[0-9a-f]{64}$/);
 		});
-
-		test('/implementations/ lists the entries with declared classes', async ({ page }, info) => {
-			const problems = watch(page);
-			await page.goto(`${lang.prefix}/implementations/`);
-			await expect(page.getByRole('heading', { level: 1 })).toHaveText(lang.list);
-			const entries = info.project.name === 'mobile' ? page.locator('.cards [data-kinds]') : page.locator('tbody [data-kinds]');
-			await expect(entries).toHaveCount(3);
-			await expect(entries.first()).toBeVisible();
-			await expect(entries.first().locator('.badge').first()).toContainText('evaluator');
-			await expect(page.locator('a[href="https://github.com/home-mandate/home-mandate.org/blob/main/src/lib/content/implementations.ts"]:visible').first()).toBeVisible();
-			expect(problems).toEqual([]);
-		});
-
-		test('the kind filter shows matching entries', async ({ page }, info) => {
-			test.skip(info.project.name === 'no-js', 'the filter needs JavaScript');
-			await page.goto(`${lang.prefix}/implementations/`);
-			const entries = info.project.name === 'mobile' ? page.locator('.cards [data-kinds]') : page.locator('tbody [data-kinds]');
-			const empty = info.project.name === 'mobile' ? page.locator('.cards [data-empty]') : page.locator('tbody [data-empty]');
-			const pill = (name: string) => page.locator('button[data-filter]', { hasText: name });
-
-			await expect(pill(lang.all)).toHaveAttribute('aria-pressed', 'true');
-			await pill(lang.guard).click();
-			await expect(pill(lang.guard)).toHaveAttribute('aria-pressed', 'true');
-			await expect(pill(lang.all)).toHaveAttribute('aria-pressed', 'false');
-			await expect(entries.filter({ visible: true })).toHaveCount(1);
-			await expect(empty).toBeHidden();
-			await expect(page.locator('[data-filter-status]')).toHaveText(lang.tag === 'en' ? '1 of 3 shown' : '1 von 3 angezeigt');
-
-			await pill(lang.library).click();
-			await expect(entries.filter({ visible: true })).toHaveCount(2);
-			await expect(empty).toBeHidden();
-			await pill('Tool').or(pill('Werkzeug')).click();
-			await expect(entries.filter({ visible: true })).toHaveCount(1);
-			await pill(lang.all).click();
-			await expect(entries.filter({ visible: true })).toHaveCount(3);
-		});
 	});
 }
 
-test('without JavaScript the filter is hidden and every entry is shown', async ({ page }, info) => {
+test('without JavaScript the commands stay readable and the checksum opens', async ({ page }, info) => {
 	test.skip(info.project.name !== 'no-js', 'only without JavaScript');
-	await page.goto('/implementations/');
-	await expect(page.locator('[data-filters]')).toBeHidden();
-	await expect(page.locator('tbody [data-kinds]').filter({ visible: true })).toHaveCount(3);
-	await expect(page.locator('tbody [data-empty]')).toBeHidden();
 	await page.goto('/implement/');
 	await expect(page.locator('.command .copy').first()).toBeHidden();
 	await expect(page.locator('#cmd-install')).toBeVisible();

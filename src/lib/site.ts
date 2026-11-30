@@ -3,9 +3,14 @@ import { relay } from '#lib/generated/relay.ts';
 import { spec } from '#lib/generated/spec.ts';
 
 export const SITE_URL = 'https://home-mandate.org';
-export const SITE_REPOSITORY = 'https://github.com/home-mandate/home-mandate.org';
-/** Where implementations are listed; additions come as pull requests against this file. */
-export const IMPLEMENTATIONS_FILE_URL = `${SITE_REPOSITORY}/blob/main/src/lib/content/implementations.ts`;
+export const ORG_URL = 'https://github.com/home-mandate';
+export const SITE_REPOSITORY = `${ORG_URL}/home-mandate.org`;
+export const HA_REPOSITORY = `${ORG_URL}/ha-home-mandate`;
+const HA_DOCS = `${HA_REPOSITORY}/blob/main/docs/`;
+/** The full guide of each install step on /implementations/home-assistant/ (anchors: scripts/check-guide-anchors.ts). */
+export const HA_GUIDES = [`${HA_DOCS}install-ha-os.md#install`, `${HA_DOCS}install-ha-os.md#options`, `${HA_DOCS}usage.md#first-steps`, `${HA_DOCS}agents.md`];
+/** How to add an implementation (an entry in status.lock.json, by pull request). */
+export const IMPLEMENTATIONS_FILE_URL = `${SITE_REPOSITORY}/blob/main/CONTRIBUTING.md#add-an-implementation`;
 export const TRANSLATING_URL = `${SITE_REPOSITORY}/blob/main/TRANSLATING.md`;
 export const CONTACT_EMAIL = 'contact@home-mandate.org';
 
