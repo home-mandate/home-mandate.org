@@ -1,8 +1,8 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
-import { checkAdded, checkRemoved, checkStore, MAX_BUNDLE_BYTES, obsoleteFiles, readStoredBundle, readStoredReport } from '../scripts/lib/reports.ts';
+import { checkAdded, checkHandoff, checkRemoved, checkStore, MAX_BUNDLE_BYTES, mergeBundles, obsoleteFiles, planHandoff, readStoredBundle, readStoredReport } from '../scripts/lib/reports.ts';
 import { sha256 } from '../scripts/lib/spec.ts';
 
 const REPORT = Buffer.from('{"manifest":"x","classes":{}}');
@@ -87,20 +87,29 @@ describe('obsoleteFiles', () => {
 
 describe('checkAdded', () => {
 	it('accepts a report and its bundle for a digest the new lock file pins', () => {
-		expect(checkAdded(store({ [`${SHA}.json`]: REPORT, [`${SHA}.jsonl`]: BUNDLE }), new Set([SHA]))).toEqual([]);
+		expect(checkAdded(store({ [`${SHA}.json`]: REPORT, [`${SHA}.jsonl`]: BUNDLE }), new Set([SHA]), new Set())).toEqual([]);
 	});
 	it('refuses a file of a digest the new lock file does not pin, a half pair and a bad name', () => {
 		const other = sha256(Buffer.from('other'));
-		expect(checkAdded(store({ [`${other}.json`]: 'other', [`${other}.jsonl`]: BUNDLE }), new Set([SHA]))).toEqual([
+		expect(checkAdded(store({ [`${other}.json`]: 'other', [`${other}.jsonl`]: BUNDLE }), new Set([SHA]), new Set())).toEqual([
 			`${other}.json is not pinned in status.lock.json`,
 			`${other}.jsonl is not pinned in status.lock.json`
 		]);
-		expect(checkAdded(store({ [`${SHA}.json`]: REPORT }), new Set([SHA]))).toEqual([`${SHA}.jsonl is missing`]);
-		expect(checkAdded(store({ 'x.json': '{}' }), new Set())).toEqual(['x.json is not <sha256>.json or <sha256>.jsonl']);
+		expect(checkAdded(store({ [`${SHA}.json`]: REPORT }), new Set([SHA]), new Set())).toEqual([`${SHA}.jsonl is missing`]);
+		expect(checkAdded(store({ 'x.json': '{}' }), new Set(), new Set())).toEqual(['x.json is not <sha256>.json or <sha256>.jsonl']);
+	});
+	it('accepts new attestations alone for a report that is stored already (a new tag, the same bytes)', () => {
+		expect(checkAdded(store({ [`${SHA}.jsonl`]: BUNDLE }), new Set([SHA]), new Set([`reports/${SHA}.json`]))).toEqual([]);
+		expect(checkAdded(store({ [`${SHA}.jsonl`]: BUNDLE }), new Set([SHA]), new Set())).toEqual([`${SHA}.json is missing`]);
+	});
+	it('refuses a link instead of a file', () => {
+		const d = store({ [`${SHA}.json`]: REPORT });
+		symlinkSync(join(d, `${SHA}.json`), join(d, `${SHA}.jsonl`));
+		expect(checkAdded(d, new Set([SHA]), new Set())).toContain(`${SHA}.jsonl is not a regular file`);
 	});
 	it('checks bytes and attestations of what it accepts', () => {
-		expect(checkAdded(store({ [`${SHA}.json`]: 'changed', [`${SHA}.jsonl`]: BUNDLE }), new Set([SHA]))[0]).toMatch(/SHA-256 is/);
-		expect(checkAdded(store({ [`${SHA}.json`]: REPORT, [`${SHA}.jsonl`]: 'x' }), new Set([SHA]))[0]).toMatch(/line 1/);
+		expect(checkAdded(store({ [`${SHA}.json`]: 'changed', [`${SHA}.jsonl`]: BUNDLE }), new Set([SHA]), new Set())[0]).toMatch(/SHA-256 is/);
+		expect(checkAdded(store({ [`${SHA}.json`]: REPORT, [`${SHA}.jsonl`]: 'x' }), new Set([SHA]), new Set())[0]).toMatch(/line 1/);
 	});
 });
 
@@ -118,5 +127,40 @@ describe('checkRemoved', () => {
 			'status.lock.json is not reports/<sha256>.json or reports/<sha256>.jsonl',
 			'reports/../x.json is not reports/<sha256>.json or reports/<sha256>.jsonl'
 		]);
+	});
+});
+
+describe('planHandoff', () => {
+	const [a, b, c] = ['a', 'b', 'c'].map((x) => x.repeat(64)) as [string, string, string];
+	it('hands on new reports, new attestations of a report kept by a new tag, and removes what is no longer pinned', () => {
+		const plan = planHandoff({ pinnedBefore: new Set([a, b]), pinned: new Set([b, c]), updated: new Set([b, c]), bundleChanged: (d) => d === b });
+		expect(plan).toEqual({ reports: [c], bundles: [b], removed: [`reports/${a}.json`, `reports/${a}.jsonl`] });
+	});
+	it('keeps the attestations of a report whose bundle did not change, and ignores repositories that did not update', () => {
+		const plan = planHandoff({ pinnedBefore: new Set([a, b]), pinned: new Set([a, b]), updated: new Set([b]), bundleChanged: () => false });
+		expect(plan).toEqual({ reports: [], bundles: [], removed: [] });
+		const failed = planHandoff({ pinnedBefore: new Set([a]), pinned: new Set([a]), updated: new Set(), bundleChanged: () => true });
+		expect(failed.bundles).toEqual([]);
+	});
+});
+
+describe('checkHandoff', () => {
+	const old = 'c'.repeat(64);
+	const stored = new Set([`reports/${SHA}.json`, `reports/${SHA}.jsonl`, `reports/${old}.json`, `reports/${old}.jsonl`]);
+	it('accepts a hand-off after which reports/ holds every pinned report with its attestations', () => {
+		expect(checkHandoff({ added: [], removed: [`reports/${old}.json`, `reports/${old}.jsonl`], existing: stored, pinned: new Set([SHA]) })).toEqual([]);
+	});
+	it('names a pinned report that would be missing after the commit', () => {
+		const next = 'd'.repeat(64);
+		expect(checkHandoff({ added: [`${next}.json`], removed: [], existing: stored, pinned: new Set([SHA, next]) })).toEqual([`reports/${next}.jsonl would be missing`]);
+	});
+});
+
+describe('mergeBundles', () => {
+	it('keeps every attestation once, the stored ones first', () => {
+		const stored = Buffer.from('{"a":1}\n{"b":2}\n');
+		expect(mergeBundles(stored, Buffer.from('{"b":2}\n{"c":3}\n')).toString()).toBe('{"a":1}\n{"b":2}\n{"c":3}\n');
+		expect(mergeBundles(undefined, Buffer.from('{"c":3}')).toString()).toBe('{"c":3}\n');
+		expect(mergeBundles(stored, stored).equals(stored)).toBe(true);
 	});
 });

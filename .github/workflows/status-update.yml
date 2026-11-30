@@ -7,14 +7,15 @@
 # it runs only node and gh from the runner (no pnpm install), finds the newest stable release
 # of every repository by version number, checks it against the rules of status.lock.json,
 # downloads every report with its attestations and checks them (gh attestation verify: a
-# workflow of that repository at that tag, on a GitHub-hosted runner). It hands the new lock
-# files, the new reports with their attestations (reports/), the stored files no longer
-# pinned (removed), a summary and the commit it started from on as an artifact. A repository that fails is reported and
-# skipped; the others still get their pull request, and the run stays red.
+# workflow of that repository from that tag at its commit, on a GitHub-hosted runner). It
+# hands the new lock files, the new reports with their attestations (reports/), the stored
+# files no longer pinned (removed), a summary and the commit it started from on as an
+# artifact. A repository that fails is reported and skipped; the others still get their
+# pull request, and the run stays red.
 #
 # Job "pull-request" runs only if something changed. It checks the artifact again (only the
-# lock files, pinned and attested reports, removals of stored files no longer pinned, a summary
-# and the base commit; status.lock.json valid), stops if main moved since
+# lock files, pinned reports whose attestations verify again, removals of stored files no
+# longer pinned, a summary and the base commit; status.lock.json valid), stops if main moved since
 # the check (the next run starts from the new main) and writes one commit through the Git
 # data API with a token of the GitHub App "status update" (contents and pull requests of this
 # repository only, from the environment "status-update"). A token of an app, unlike
@@ -91,7 +92,7 @@ jobs:
         with:
           name: status-lock
           path: ${{ runner.temp }}/status
-      - name: Only lock files, and valid ones
+      - name: Only lock files and attested reports, and valid ones
         run: node scripts/status-update.ts --check "$RUNNER_TEMP/status"
       - id: token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0

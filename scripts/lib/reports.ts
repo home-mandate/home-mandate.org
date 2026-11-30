@@ -3,7 +3,7 @@
 // writes them (<sha256>.jsonl). The build and CI read only these files, so a project that
 // later deletes its release or repository stops no deploy; scripts/status-update.ts is the
 // only place that reads other repositories, when a report is added or replaced.
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, lstatSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { checkDigest, MAX_REPORT_BYTES } from './conformance.ts';
 
@@ -76,36 +76,73 @@ export function obsoleteFiles(before: Iterable<string>, after: ReadonlySet<strin
 
 /**
  * Problems of the reports an update hands on (status-update.yml checks them before the
- * commit): only pairs of report and bundle, only for digests the new lock file pins, with
- * the pinned bytes and well-formed attestations.
+ * commit): regular files only, only for digests the new lock file pins, a report always with
+ * its attestations, attestations alone only for a report stored already (a new tag of the
+ * same bytes), with the pinned bytes and well-formed attestations. `existing` holds the
+ * stored paths (reports/<name>).
  */
-export function checkAdded(dir: string, pinned: ReadonlySet<string>): string[] {
+export function checkAdded(dir: string, pinned: ReadonlySet<string>, existing: ReadonlySet<string>): string[] {
 	const names = existsSync(dir) ? readdirSync(dir) : [];
 	const problems: string[] = [];
 	const digests = new Set<string>();
 	for (const name of names) {
 		const match = STORED.exec(name);
 		if (match === null) problems.push(`${name} is not <sha256>.json or <sha256>.jsonl`);
+		else if (!lstatSync(join(dir, name)).isFile()) problems.push(`${name} is not a regular file`);
 		else if (!pinned.has(match[1] as string)) problems.push(`${name} is not pinned in status.lock.json`);
 		else digests.add(match[1] as string);
 	}
 	for (const digest of [...digests].sort()) {
-		for (const [extension, read] of [
-			['json', readStoredReport],
-			['jsonl', readStoredBundle]
-		] as const) {
-			if (!names.includes(`${digest}.${extension}`)) {
-				problems.push(`${digest}.${extension} is missing`);
-				continue;
-			}
-			try {
-				read(dir, digest);
-			} catch (error) {
-				problems.push((error as Error).message);
-			}
-		}
+		if (!names.includes(`${digest}.jsonl`)) problems.push(`${digest}.jsonl is missing`);
+		else problems.push(...attempt(() => readStoredBundle(dir, digest)));
+		if (names.includes(`${digest}.json`)) problems.push(...attempt(() => readStoredReport(dir, digest)));
+		else if (!existing.has(`${REPORTS_DIR}/${digest}.json`)) problems.push(`${digest}.json is missing`);
 	}
 	return problems;
+}
+
+function attempt(check: () => unknown): string[] {
+	try {
+		check();
+		return [];
+	} catch (error) {
+		return [(error as Error).message];
+	}
+}
+
+/**
+ * Attestations of one report from two sources (stored and newly downloaded): every bundle
+ * once, the stored ones first. Two entries may pin the same bytes, and a new tag may keep
+ * them; each keeps its own attestation, and verification needs one that matches.
+ */
+export function mergeBundles(stored: Buffer | undefined, fetched: Buffer): Buffer {
+	const lines = [stored, fetched].flatMap((data) => (data === undefined ? [] : data.toString('utf8').split('\n'))).filter((line) => line.trim() !== '');
+	return Buffer.from(`${[...new Set(lines)].join('\n')}\n`);
+}
+
+/** What an update hands on: new reports (with attestations), attestations of kept reports that gained one, removals. */
+export function planHandoff(plan: {
+	pinnedBefore: ReadonlySet<string>;
+	pinned: ReadonlySet<string>;
+	/** Digests of the reports of the repositories that updated. */
+	updated: ReadonlySet<string>;
+	bundleChanged: (digest: string) => boolean;
+}): { reports: string[]; bundles: string[]; removed: string[] } {
+	const current = [...plan.updated].filter((d) => plan.pinned.has(d)).sort();
+	return {
+		reports: current.filter((d) => !plan.pinnedBefore.has(d)),
+		bundles: current.filter((d) => plan.pinnedBefore.has(d) && plan.bundleChanged(d)),
+		removed: obsoleteFiles(plan.pinnedBefore, plan.pinned)
+	};
+}
+
+/** Problems of reports/ after the commit: every pinned report with its attestations must be there. */
+export function checkHandoff(handoff: { added: readonly string[]; removed: readonly string[]; existing: ReadonlySet<string>; pinned: ReadonlySet<string> }): string[] {
+	const after = new Set([...handoff.existing].filter((path) => !handoff.removed.includes(path)));
+	for (const name of handoff.added) after.add(`${REPORTS_DIR}/${name}`);
+	return [...handoff.pinned].sort().flatMap((digest) =>
+		['json', 'jsonl'].filter((extension) => !after.has(`${REPORTS_DIR}/${digest}.${extension}`)).map((extension) => `${REPORTS_DIR}/${digest}.${extension} would be missing`)
+	);
 }
 
 const STORED_PATH = /^reports\/([0-9a-f]{64})\.(json|jsonl)$/;
