@@ -79,6 +79,13 @@
 		background: var(--ms-surface);
 		border-block: 1px solid var(--ms-border);
 	}
+	/* The lead is one sentence: it uses the full width and wraps only where it must. */
+	.section-head {
+		max-inline-size: none;
+	}
+	.lead {
+		text-wrap: pretty;
+	}
 	.steps {
 		display: grid;
 		grid-template-columns: repeat(3, minmax(0, 1fr));

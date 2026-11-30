@@ -6,22 +6,18 @@ const LANGUAGES = [
 		tag: 'en',
 		prefix: '',
 		title: 'AI is coming home. Decide what it may do.',
-		playground: 'Try the playground',
-		how: 'How it works',
-		words: ['allow', 'allow', 'allow', 'ask', 'deny', 'deny', 'deny'],
-		allImpl: 'All implementations',
-		addImpl: 'Add yours via pull request.',
+		install: 'Get started with Home Assistant',
+		tryIt: 'Try it first',
+		words: ['yes', 'yes', 'yes', 'ask first', 'no', 'no'],
 		footerSource: 'Source code of this website'
 	},
 	{
 		tag: 'de',
 		prefix: '/de',
 		title: 'KI kommt nach Hause. Bestimme, was sie darf.',
-		playground: 'Spielplatz ausprobieren',
-		how: 'So funktioniert’s',
-		words: ['erlauben', 'erlauben', 'erlauben', 'nachfragen', 'ablehnen', 'ablehnen', 'ablehnen'],
-		allImpl: 'Alle Implementierungen',
-		addImpl: 'Per Pull Request eintragen.',
+		install: 'Mit Home Assistant loslegen',
+		tryIt: 'Erst ausprobieren',
+		words: ['ja', 'ja', 'ja', 'erst fragen', 'nein', 'nein'],
 		footerSource: 'Quellcode dieser Website'
 	}
 ];
@@ -37,57 +33,35 @@ function watch(page: Page): string[] {
 
 for (const lang of LANGUAGES) {
 	test.describe(`home ${lang.tag}`, () => {
-		test('hero links to the playground and to how it works', async ({ page }) => {
+		test('hero leads to the install guide and to the playground', async ({ page }) => {
 			const problems = watch(page);
 			await page.goto(`${lang.prefix}/`);
 			await expect(page.getByRole('heading', { level: 1 })).toHaveText(lang.title);
-			await expect(page.getByRole('link', { name: lang.playground })).toHaveAttribute('href', `${lang.prefix}/playground/`);
-			await expect(page.getByRole('link', { name: lang.how, exact: true }).first()).toHaveAttribute(
-				'href',
-				`${lang.prefix}/how-it-works/`
-			);
+			await expect(page.getByRole('link', { name: lang.install })).toHaveAttribute('href', `${lang.prefix}/implementations/home-assistant/#install`);
+			await expect(page.getByRole('link', { name: lang.tryIt })).toHaveAttribute('href', `${lang.prefix}/playground/`);
+			await expect(page.locator('section[aria-labelledby="home-title"] ul.facts > li')).toHaveCount(3);
 			expect(problems).toEqual([]);
 		});
 
-		test('mandate card shows seven rules with their decisions', async ({ page }) => {
+		test('mandate card shows six rules in everyday words with the colours of the decisions', async ({ page }) => {
 			await page.goto(`${lang.prefix}/`);
 			const rows = page.locator('figure li');
-			await expect(rows).toHaveCount(7);
+			await expect(rows).toHaveCount(6);
 			await expect(rows.locator('.chip')).toHaveText(lang.words);
+			await expect(page.locator('figure li[data-rule="r-door"] .chip')).toHaveClass(/ask/);
 			await expect(page.locator('figure li[data-rule="default"] .chip')).toHaveClass(/deny/);
 		});
 
-		test('three decisions, three steps, three entry points', async ({ page }) => {
+		test('three decisions, three scenes, four sections', async ({ page }) => {
 			await page.goto(`${lang.prefix}/`);
 			await expect(page.locator('[data-decision]')).toHaveCount(3);
 			const steps = page.locator('section[aria-labelledby="scenario-title"] ol > li');
 			await expect(steps).toHaveCount(3);
 			await expect(page.locator('section[aria-labelledby="scenario-title"] [role="img"]')).toHaveCount(3);
-			const entries = page.locator('section[aria-labelledby="start-title"] a');
-			await expect(entries).toHaveCount(3);
-			const hrefs = await entries.evaluateAll((links) => links.map((a) => a.getAttribute('href')));
-			expect(hrefs).toEqual([`${lang.prefix}/everyday/`, `${lang.prefix}/playground/`, `${lang.prefix}/spec/v0/`]);
-		});
-
-		test('open and neutral lists four facts', async ({ page }) => {
-			await page.goto(`${lang.prefix}/`);
-			const facts = page.locator('section[aria-labelledby="open-title"] dl > div');
-			await expect(facts).toHaveCount(4);
-			await expect(facts.locator('dd').first()).toHaveText('CC BY 4.0');
-		});
-
-		test('implementations show declared classes and link onwards', async ({ page }) => {
-			await page.goto(`${lang.prefix}/`);
-			const section = page.locator('section[aria-labelledby="impl-title"]');
-			const rows = section.locator('ul > li');
-			expect(await rows.count()).toBeGreaterThan(0);
-			expect(await rows.count()).toBeLessThanOrEqual(3);
-			await expect(rows.first().locator('.badge').first()).toHaveText('evaluator');
-			await expect(section.getByRole('link', { name: lang.allImpl })).toHaveAttribute('href', `${lang.prefix}/implementations/`);
-			await expect(section.getByRole('link', { name: lang.addImpl })).toHaveAttribute(
-				'href',
-				'https://github.com/home-mandate/home-mandate.org/blob/main/CONTRIBUTING.md#add-an-implementation'
-			);
+			const areas = page.locator('section[aria-labelledby="home-areas"] a[data-area]');
+			await expect(areas).toHaveCount(4);
+			const hrefs = await areas.evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+			expect(hrefs).toEqual([`${lang.prefix}/standard/`, `${lang.prefix}/implementations/home-assistant/`, `${lang.prefix}/playground/`, `${lang.prefix}/status/`]);
 		});
 
 		test('every page uses the same footer', async ({ page }) => {
@@ -118,6 +92,16 @@ for (const lang of LANGUAGES) {
 		});
 	});
 }
+
+test('the lead of the scenes uses the width of the page and wraps only where it must', async ({ page }) => {
+	await page.setViewportSize({ width: 1440, height: 900 });
+	for (const prefix of ['', '/de']) {
+		await page.goto(`${prefix}/`);
+		const lead = page.locator('section[aria-labelledby="scenario-title"] .lead');
+		const lines = await lead.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight));
+		expect(lines, prefix || '/').toBeLessThan(1.5);
+	}
+});
 
 test('home page has no horizontal scroll', async ({ page }) => {
 	for (const width of [375, 768, 1024, 1280, 1440]) {

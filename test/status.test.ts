@@ -7,7 +7,6 @@ import { downloadReport } from '../scripts/lib/download.ts';
 import { sha256 } from '../scripts/lib/spec.ts';
 import { buildStatus, manifestIndex, parseLock, type StatusInputs } from '../scripts/lib/status.ts';
 import SpecStatusCard from '../src/lib/components/status/SpecStatusCard.svelte';
-import { verifiedFrom } from '../src/lib/implement/verified.ts';
 import type { Status } from '../src/lib/status/types.ts';
 import { cardClasses, implementationNames, matrixRows, repositoryCount, shortName } from '../src/lib/status/view.ts';
 
@@ -348,12 +347,6 @@ describe('what /status/ shows', () => {
 		expect(repositoryCount(EXPECTED)).toBe(4);
 		expect(implementationNames(EXPECTED)).toEqual(['Home Assistant', 'TypeScript']);
 		expect(shortName('home-mandate/spec')).toBe('spec');
-	});
-	it('takes the passed classes of the old list from the same data', () => {
-		const verified = verifiedFrom(EXPECTED);
-		expect(Object.keys(verified)).toEqual(['home-mandate/spec', 'home-mandate/ha-home-mandate', 'home-mandate/spec-ts']);
-		expect(verified['home-mandate/ha-home-mandate']?.classes.signatures).toBeUndefined();
-		expect(verified['home-mandate/ha-home-mandate']?.run).toBe('https://github.com/home-mandate/ha-home-mandate/releases/tag/v0.1.3');
 	});
 	it('shows text from the data as text, never as markup', () => {
 		const spec = { ...(EXPECTED.specifications[0] as Status['specifications'][number]), name: '<script>alert(1)</script>' };

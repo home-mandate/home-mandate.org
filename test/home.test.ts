@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { CARD_ROWS, HOME_MANDATE, implementationRows, rowDecision, typeVersion } from '../src/lib/content/home.ts';
-import { IMPLEMENTATIONS, type Implementation } from '../src/lib/content/implementations.ts';
+import { CARD_ROWS, HOME_MANDATE, rowDecision, typeVersion } from '../src/lib/content/home.ts';
 import spec from '../.generated/spec.json' with { type: 'json' };
 
 interface Vocabulary {
@@ -53,18 +52,27 @@ describe('the mandate on the home page card', () => {
 		expect(enMessages.home_card_climate_note).toContain('22 °C');
 	});
 
-	it('asks for unlocking with a two-minute approval', () => {
-		const locks = rule('r-locks');
-		expect(locks.decision).toBe('ask');
-		expect(locks.approval?.timeout).toBe('PT2M');
-		expect(enMessages.home_card_locks_note).toContain('2 min');
+	it('asks Alex before the front door opens, for two minutes', () => {
+		const door = rule('r-door');
+		expect(door.decision).toBe('ask');
+		expect(door.approval).toEqual({ timeout: 'PT2M', approvers: ['alex'] });
+		expect(enMessages.home_card_door_note).toContain('Alex');
+	});
+
+	it('allows music in the children’s room only from 7 am to 8 pm', () => {
+		const music = rule('r-music');
+		expect(music.resource).toEqual({ category: 'media', area: 'kids_room' });
+		expect(music.conditions).toEqual({ time_window: '07:00-20:00' });
+		expect(enMessages.home_card_music_note).toMatch(/7 am.*8 pm/);
 	});
 
 	it('marks as critical exactly what the vocabulary marks as critical', () => {
 		expect(actionsOf('alarm').disarm?.critical).toBe(true);
 		expect(rule('r-no-disarm').actions).toEqual(['disarm']);
-		expect(actionsOf('camera').snapshot?.critical).toBe(true);
-		expect(rule('r-no-snapshots').actions).toEqual(['snapshot']);
+		for (const r of HOME_MANDATE.rules.filter((x) => x.decision === 'allow' && 'category' in x.resource)) {
+			const category = (r.resource as { category: string }).category;
+			for (const action of r.actions) expect(actionsOf(category)[action]?.critical, `${r.id}: ${action}`).not.toBe(true);
+		}
 	});
 
 	it('shows one row per rule plus the default, in rule order', () => {
@@ -74,7 +82,6 @@ describe('the mandate on the home page card', () => {
 			'allow',
 			'allow',
 			'ask',
-			'deny',
 			'deny',
 			'deny'
 		]);
@@ -89,47 +96,5 @@ describe('the mandate on the home page card', () => {
 
 	it('rejects a row that names no rule', () => {
 		expect(() => rowDecision(HOME_MANDATE, 'r-missing')).toThrow(/r-missing/);
-	});
-});
-
-describe('implementationRows', () => {
-	const impl = (name: string, extra: Partial<Implementation> = {}): Implementation => ({
-		name,
-		url: `https://example.org/${name}`,
-		origin: 'x',
-		kinds: ['library'],
-		language: 'Go',
-		license: 'Apache-2.0',
-		spec: 'v0.2.0-alpha.4',
-		classes: ['evaluator'],
-		...extra
-	});
-
-	it('lists at most three implementations', () => {
-		const rows = implementationRows([impl('a'), impl('b'), impl('c'), impl('d')], {});
-		expect(rows.map((r) => r.name)).toEqual(['a', 'b', 'c']);
-	});
-
-	it('joins language, license and spec version', () => {
-		expect(implementationRows([impl('a')], {})[0]?.meta).toBe('Go · Apache-2.0 · v0.2.0-alpha.4');
-	});
-
-	it('counts as passed only if a checked report backs every declared class', () => {
-		const verified = {
-			b: { run: 'https://r/b', classes: { evaluator: { cases: 3, passed: 3 } } },
-			c: { run: 'https://r/c', classes: { evaluator: { cases: 3, passed: 3 } } }
-		};
-		const rows = implementationRows([impl('a'), impl('b'), impl('c', { classes: ['evaluator', 'pdp'] })], verified);
-		expect(rows.map((r) => r.passed)).toEqual([false, true, false]);
-	});
-
-	it('does not count an entry without classes as passed', () => {
-		expect(implementationRows([impl('a', { classes: [] })], {})[0]?.passed).toBe(false);
-	});
-
-	it('shows the declared classes of the real list', () => {
-		const rows = implementationRows(IMPLEMENTATIONS, {});
-		expect(rows.length).toBe(Math.min(3, IMPLEMENTATIONS.length));
-		expect(rows[0]?.classes).toEqual(IMPLEMENTATIONS[0]?.classes);
 	});
 });

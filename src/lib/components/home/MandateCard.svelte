@@ -1,13 +1,14 @@
 <script lang="ts">
 	import Decision from '#lib/components/Decision.svelte';
 	import Icon from '#lib/components/Icon.svelte';
-	import { CARD_ROWS, HOME_MANDATE, rowDecision, typeVersion } from '#lib/content/home.ts';
+	import { CARD_ROWS, HOME_MANDATE, rowDecision } from '#lib/content/home.ts';
 	import { t } from '#lib/content/text.ts';
 	import { m } from '#lib/paraglide/messages.js';
 
-	// The hero card: the rules of the voice-assistant mandate as house rules.
+	// The hero card: the rules of the voice-assistant mandate as house rules, in
+	// everyday words (yes / ask first / no) with the colours of the three decisions.
 	const rows = CARD_ROWS.map((row) => ({ ...row, decision: rowDecision(HOME_MANDATE, row.rule) }));
-	const version = typeVersion(HOME_MANDATE.type);
+	const words = { allow: m.common_yes, ask: m.common_ask_first, deny: m.common_no };
 </script>
 
 <figure class="card" aria-labelledby="mandate-card-name">
@@ -17,7 +18,6 @@
 			<span class="label">{m.home_card_label()}</span>
 			<span class="name" id="mandate-card-name">{m.home_card_name()}</span>
 		</span>
-		<span class="version mono">{version}</span>
 	</div>
 	<ul class="rules">
 		{#each rows as row (row.rule)}
@@ -27,13 +27,13 @@
 					<span class="what">{t(row.text)}</span>
 					<span class="note">{t(row.note)}</span>
 				</span>
-				<Decision value={row.decision} />
+				<Decision value={row.decision} label={words[row.decision]()} />
 			</li>
 		{/each}
 	</ul>
 	<figcaption class="foot">
 		<span class="foot-icon"><Icon name="info" size={18} /></span>
-		{m.home_card_foot()}
+		<span>{m.home_card_foot_before()} <strong>{m.home_card_foot_term()}</strong>{m.home_card_foot_after()}</span>
 	</figcaption>
 </figure>
 
@@ -77,14 +77,6 @@
 	.name {
 		font-size: 18px;
 		font-weight: 650;
-	}
-	.version {
-		padding-block: 3px;
-		padding-inline: 8px;
-		border: 1px solid var(--ms-border);
-		border-radius: 6px;
-		font-size: 12px;
-		color: var(--ms-text-muted);
 	}
 	.rules {
 		margin: 0;
@@ -162,7 +154,6 @@
 		.name {
 			font-size: 17px;
 		}
-		.version,
 		.icon,
 		.foot-icon {
 			display: none;
