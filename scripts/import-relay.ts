@@ -29,7 +29,8 @@ interface Lock {
 	versions: { tag: string; commit: string }[];
 }
 
-type RelayManifest = Manifest & { files: { path: string; sha256: string; cases?: number }[] };
+// The relay manifest also counts the cases of each conformance file.
+type RelayManifest = Omit<Manifest, 'files'> & { files: { path: string; sha256: string; cases?: number }[] };
 
 function git(args: string[], cwd = ROOT): string {
 	return execFileSync('git', args, { cwd, encoding: 'utf8' }).trim();
@@ -69,8 +70,8 @@ function main(): void {
 	if (!isOfficialRepository(lock.repository, RELAY_REPOSITORY)) {
 		throw new Error(`relay.lock.json: repository must be ${RELAY_REPOSITORY}`);
 	}
-	if (!Array.isArray(lock.versions) || lock.versions.length === 0) throw new Error('relay.lock.json: no versions');
-	const latest = lock.versions[lock.versions.length - 1];
+	const latest = Array.isArray(lock.versions) ? lock.versions.at(-1) : undefined;
+	if (latest === undefined) throw new Error('relay.lock.json: no versions');
 	if (!existsSync(ASSETS)) throw new Error('.generated/static is missing: run scripts/import-spec.ts first');
 	// Only relay-*/ belongs to this script; an earlier run's files are replaced.
 	for (const entry of readdirSync(ASSETS)) {
