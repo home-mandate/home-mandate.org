@@ -15,7 +15,7 @@ for (const lang of LANGUAGES) {
 			for (const id of ['standard-problem', 'standard-what', 'standard-gain', 'standard-flow', 'standard-parts', 'standard-open', 'standard-everyday']) {
 				await expect(page.locator(`section[aria-labelledby="${id}"] h2#${id}`)).toHaveCount(1);
 			}
-			for (const path of ['/how-it-works/', '/status/', '/everyday/', '/implementations/']) {
+			for (const path of ['/how-it-works/', '/status/', '/everyday/', '/implementations/', '/why/', '/security/', '/faq/']) {
 				await expect(page.locator(`main a[href="${lang.prefix}${path}"]`).first()).toBeVisible();
 			}
 			// The full texts of the specifications are technical: linked from /status/, not from here.

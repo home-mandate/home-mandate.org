@@ -15,6 +15,12 @@
 	// Section 1: the standard in everyday words; the specifications themselves stay at
 	// /spec/v0/ and /relay/v0/.
 	const locale = $derived(getLocale());
+	// Pages that explain more, for readers who want to go deeper.
+	const readMore = [
+		{ path: '/why/', title: m.why_title },
+		{ path: '/security/', title: m.security_title },
+		{ path: '/faq/', title: m.faq_title }
+	];
 	const steps = [
 		{ title: m.standard_what_1_title, body: m.standard_what_1_body },
 		{ title: m.standard_what_2_title, body: m.standard_what_2_body },
@@ -144,6 +150,10 @@
 		</div>
 		<a class="btn btn-secondary btn-sm" href={pathIn('/everyday/', locale)}>{m.standard_everyday_link()}</a>
 	</div>
+	<p class="read-more">
+		<span>{m.standard_more()}</span>
+		{#each readMore as link (link.path)}<a href={pathIn(link.path, locale)}>{link.title()}</a>{/each}
+	</p>
 </section>
 
 <style>
@@ -303,6 +313,13 @@
 	}
 	.more {
 		margin-block-start: 24px;
+	}
+	.read-more {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 8px 20px;
+		margin: 24px 0 0;
+		color: var(--ms-text-muted);
 	}
 	.everyday {
 		display: flex;
