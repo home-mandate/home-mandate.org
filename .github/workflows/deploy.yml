@@ -4,8 +4,8 @@
 # compromised dependency never sees an OIDC or package token. It does not test again: main
 # takes squash-merged pull requests that are up to date, so this commit has the files that
 # ci.yml and integration.yml checked on the pull request, and everything the build reads from
-# outside is pinned by its digest (spec.lock.json, the conformance reports). The build itself
-# still checks its output (scripts/check-build.ts).
+# outside is pinned by its digest (spec.lock.json, relay.lock.json, and status.lock.json with
+# the conformance reports). The build itself still checks its output (scripts/check-build.ts).
 # Job "publish" only packs build/ into the image and:
 #   1. checks that this commit is still the head of main (a re-run of an old run
 #      must not sign and roll the site back)

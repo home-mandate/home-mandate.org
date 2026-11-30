@@ -100,3 +100,33 @@ const PROVENANCE = /c2pa|caBX|jumbf/;
 export function checkProvenance(content: Buffer): string[] {
 	return PROVENANCE.test(content.toString('latin1')) ? ['embedded provenance metadata (C2PA) - strip it'] : [];
 }
+
+interface StatusValues {
+	specifications: { version: string; release: string; report: { url: string } }[];
+	implementations: { repository: string; version: string; testedSpec: string; release: string; reports: { url: string }[] }[];
+}
+
+/**
+ * /status.json is what the import wrote (byte for byte) and the page /status/ shows the
+ * same values: every version, every tested version and a link to every release and report.
+ */
+export function checkStatus(served: Buffer, generated: Buffer, pages: Record<string, string>): string[] {
+	if (!served.equals(generated)) return ['status.json: differs from .generated/status.json'];
+	let status: StatusValues;
+	try {
+		status = JSON.parse(served.toString('utf8')) as StatusValues;
+	} catch {
+		return ['status.json: not valid JSON'];
+	}
+	const problems: string[] = [];
+	const links = [
+		...status.specifications.flatMap((s) => [s.release, s.report.url]),
+		...status.implementations.flatMap((i) => [i.release, ...i.reports.map((r) => r.url)])
+	];
+	const texts = [...status.specifications.map((s) => s.version), ...status.implementations.flatMap((i) => [i.repository, i.version, i.testedSpec])];
+	for (const [path, html] of Object.entries(pages)) {
+		for (const url of links) if (!html.includes(`href="${url}"`)) problems.push(`${path}: no link to ${url}`);
+		for (const text of texts) if (!html.includes(`>${text}<`) && !html.includes(` ${text}<`)) problems.push(`${path}: does not show ${text}`);
+	}
+	return problems;
+}

@@ -23,6 +23,7 @@
 			<a href={local('/glossary/')}>{m.footer_glossary()}</a>
 			<a href={local('/security/')}>{m.footer_security_page()}</a>
 			<a href={local('/changelog/')}>{m.footer_changelog()}</a>
+			<a href={local('/status/')}>{m.nav_status()}</a>
 			<a href={SPEC_REPOSITORY}>{m.nav_github()}<span class="visually-hidden"> {m.common_external()}</span></a>
 			<a href={SECURITY_URL}>{m.footer_security()}<span class="visually-hidden"> {m.common_external()}</span></a>
 			<a href={SITE_REPOSITORY}>{m.footer_source()}<span class="visually-hidden"> {m.common_external()}</span></a>

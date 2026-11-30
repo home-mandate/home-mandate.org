@@ -15,6 +15,18 @@ export function specUrl(file = '', anchor = ''): string {
 	return anchor === '' ? base : `${base}#${anchor}`;
 }
 
+/** Link to a file (optionally a heading) of the Relay Specification at the imported release. */
+export function relayUrl(file = '', anchor = ''): string {
+	const base = `${relay.repository}/blob/${relay.latest.tag}/${file}`;
+	return anchor === '' ? base : `${base}#${anchor}`;
+}
+
+/** The specification texts and how to test against them, on GitHub at the imported releases. */
+export const SPEC_TEXT_URL = specUrl('SPEC-v0.md');
+export const RELAY_TEXT_URL = relayUrl('RELAY-v0.md');
+export const SPEC_TESTING_URL = specUrl('README.md', 'testing-an-implementation');
+export const RELAY_TESTING_URL = relayUrl('README.md', 'testing-an-operator');
+
 export const SPEC_REPOSITORY = spec.repository;
 export const SECURITY_URL = `${spec.repository}/security/advisories/new`;
 export const RELAY_REPOSITORY = relay.repository;

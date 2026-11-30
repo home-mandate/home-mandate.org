@@ -73,6 +73,52 @@ export function breadcrumbLd(items: { name: string; url: string }[]): Ld {
 	};
 }
 
+/** An implementation from status.lock.json: free software that runs on a platform. */
+export function softwareLd(app: {
+	name: string;
+	description: string;
+	url: string;
+	repository: string;
+	version: string;
+	date: string;
+	license: string;
+	platform: string;
+	locale: string;
+}): Ld {
+	return {
+		'@type': 'SoftwareApplication',
+		name: app.name,
+		description: app.description,
+		url: app.url,
+		applicationCategory: 'HomeAutomationApplication',
+		operatingSystem: app.platform,
+		softwareVersion: app.version.replace(/^v/, ''),
+		datePublished: app.date,
+		license: `https://spdx.org/licenses/${app.license}.html`,
+		isAccessibleForFree: true,
+		offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' },
+		codeRepository: `https://github.com/${app.repository}`,
+		inLanguage: app.locale,
+		publisher: ORGANIZATION
+	};
+}
+
+/** /status/: versions and conformance results, also as /status.json (texts of the site: CC BY 4.0, see LICENSE-docs). */
+export function datasetLd(data: { name: string; description: string; url: string; modified: string; locale: string }): Ld {
+	return {
+		'@type': 'Dataset',
+		name: data.name,
+		description: data.description,
+		url: data.url,
+		dateModified: data.modified,
+		license: SPEC_LICENSE,
+		inLanguage: data.locale,
+		isAccessibleForFree: true,
+		creator: ORGANIZATION,
+		distribution: [{ '@type': 'DataDownload', encodingFormat: 'application/json', contentUrl: `${SITE_URL}/status.json` }]
+	};
+}
+
 /** The glossary: every term with its code in the specification and its definition. */
 export function definedTermSetLd(set: { name: string; url: string; locale: string; terms: { term: string; code: string; def: string }[] }): Ld {
 	return {
