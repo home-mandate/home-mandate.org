@@ -97,12 +97,34 @@ for (const lang of LANGUAGES) {
 			}
 		});
 
+		test('the label of each section card is the label of the page it leads to', async ({ page }) => {
+			await page.goto(`${lang.prefix}/`);
+			const cards = page.locator('section[aria-labelledby="home-areas"] a[data-area]');
+			const labels = await cards.locator('.who').allInnerTexts();
+			const hrefs = await cards.evaluateAll((all) => all.map((a) => a.getAttribute('href') ?? ''));
+			for (const [i, href] of hrefs.entries()) {
+				await page.goto(href);
+				await expect(page.locator('main .kicker').first(), href).toHaveText(labels[i] ?? '');
+			}
+		});
+
 		test('the labels of the section cards stay on one line', async ({ page }) => {
 			await page.goto(`${lang.prefix}/`);
 			const heights = await page.locator('section[aria-labelledby="home-areas"] .who').evaluateAll((all) =>
 				all.map((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight || '16'))
 			);
 			for (const lines of heights) expect(lines).toBeLessThan(1.5);
+		});
+
+		test('the titles of the section cards stay inside their cards', async ({ page }) => {
+			for (const width of [1440, 1280, 1100]) {
+				await page.setViewportSize({ width, height: 900 });
+				await page.goto(`${lang.prefix}/`);
+				const overflow = await page.locator('section[aria-labelledby="home-areas"] a[data-area]').evaluateAll((cards) =>
+					cards.map((card) => (card.querySelector('.title') as HTMLElement).getBoundingClientRect().right - card.getBoundingClientRect().right)
+				);
+				for (const px of overflow) expect(px, `${width}px`).toBeLessThanOrEqual(0);
+			}
 		});
 
 		test('the footer says what the project is, without naming other projects', async ({ page }) => {
