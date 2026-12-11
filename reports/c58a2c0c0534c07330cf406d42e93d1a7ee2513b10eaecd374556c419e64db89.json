@@ -4,7 +4,7 @@
   "binding": "http",
   "implementation": {
     "name": "Home-Mandate",
-    "version": "0.1.3"
+    "version": "0.1.4"
   },
   "classes": {
     "pdp": {
