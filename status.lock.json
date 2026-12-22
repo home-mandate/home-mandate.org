@@ -68,20 +68,20 @@
 			],
 			"releases": [
 				{
-					"tag": "v0.1.4",
-					"commit": "16375c2091b33ddd471d17be639e2af7315a010b",
-					"date": "2026-12-11",
+					"tag": "v0.1.6",
+					"commit": "beb3d09339d7e9a188809fbdfc6d769a5784d7cd",
+					"date": "2026-12-22",
 					"reports": [
 						{
 							"file": "conformance-report-process.json",
-							"url": "https://github.com/home-mandate/ha-home-mandate/releases/download/v0.1.4/conformance-report-process.json",
-							"sha256": "c47ccd08a740c30a867f153f1a832cce250a714c6b33b590b04c4fe63a5f18a2",
+							"url": "https://github.com/home-mandate/ha-home-mandate/releases/download/v0.1.6/conformance-report-process.json",
+							"sha256": "d8bdcfce134bbba9cf17174936dee06a18c8449768bb4773295c7289d906ca31",
 							"binding": "process"
 						},
 						{
 							"file": "conformance-report-http.json",
-							"url": "https://github.com/home-mandate/ha-home-mandate/releases/download/v0.1.4/conformance-report-http.json",
-							"sha256": "c58a2c0c0534c07330cf406d42e93d1a7ee2513b10eaecd374556c419e64db89",
+							"url": "https://github.com/home-mandate/ha-home-mandate/releases/download/v0.1.6/conformance-report-http.json",
+							"sha256": "27153d20bd4e2e14130ccbcc7277d150f5b41c34cd72994986d417ad3b4a9907",
 							"binding": "http"
 						}
 					]
